@@ -3,41 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#12150a">
+<meta name="theme-color" content="#000c19">
 <title>Mountain River · 360° video</title>
 <style>
+  /* ELB Learning brand tokens (from elblearning.com) */
   :root {
-    --ink:#12150a; --warm:#1d2111; --paper:#f4efe6; --cream:#e8e0d0; --muted:#a09282;
-    --brass:#b8923a; --brass-light:#d4aa55; --line:#b8923a47; --focus:#fff;
-    --serif: Georgia, "Times New Roman", serif;
-    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --navy:#000c19; --navy-2:#0a1a2c; --orange:#ff4800; --orange-light:#ff6d33;
+    --white:#fff; --light:#f4f4f4; --silver:#c8cacc; --line:rgba(255,255,255,.2);
+    --font: proxima-nova, "Proxima Nova", "Helvetica Neue", Arial, sans-serif;
+    --radius-s:.3125rem; --radius:.625rem;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; overflow: hidden; background: var(--ink); }
-  body { color: var(--cream); font-family: var(--sans); line-height: 1.55; }
+  html, body { height: 100%; overflow: hidden; background: var(--navy); }
+  body { color: var(--white); font-family: var(--font); line-height: 1.5; }
   canvas { display: block; cursor: grab; touch-action: none; outline: none; }
   canvas.dragging { cursor: grabbing; }
   button { font: inherit; color: inherit; cursor: pointer; }
-  button:focus-visible, canvas:focus-visible { outline: .15em solid var(--focus); outline-offset: -.3em; }
+  button:focus-visible, a:focus-visible { outline: .125rem solid var(--orange); outline-offset: .1875rem; }
+  canvas:focus-visible { outline: .125rem solid var(--orange); outline-offset: -.3em; }
 
+  /* Header: ELB logo, a divider, then the sample title */
   #heading {
-    position: absolute; top: 0; left: 0; right: 0; padding: 1.4em 2em 3em; pointer-events: none;
-    background: linear-gradient(to bottom, rgba(18,21,10,.75), transparent);
+    position: absolute; top: 0; left: 0; right: 0; padding: 1.2em 1.6em 3em; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,12,25,.8), transparent);
+    display: flex; align-items: center; gap: 1.1em;
   }
-  .eyebrow { color: var(--brass-light); letter-spacing: .2em; text-transform: uppercase; font-size: .8em; }
-  h1 { font-family: var(--serif); color: var(--paper); font-size: 2.2em; font-weight: 400; line-height: 1.1; }
-  h1 em { color: var(--brass-light); }
+  #heading a { pointer-events: auto; color: var(--white); }
+  .elb-logo { width: 3.2rem; height: auto; display: block; }
+  .divider { width: .0625rem; align-self: stretch; margin: .2em 0; background: var(--line); }
+  .label { color: var(--orange); font-size: .8em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  h1 { color: var(--white); font-size: 1.7em; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
 
   #hint {
     position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); pointer-events: none;
-    background: rgba(18,21,10,.78); border: .0625em solid var(--brass); border-radius: 2em;
-    padding: .5em 1.3em; font-size: .9em; color: var(--paper); transition: opacity .6s;
+    background: rgba(0,12,25,.82); border-radius: var(--radius-s);
+    padding: .55em 1.2em; font-size: .9em; font-weight: 600; transition: opacity .6s;
   }
   #hint.gone { opacity: 0; }
   #bigPlay {
     position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none;
-    width: 4.5em; height: 4.5em; border-radius: 50%; border: .125em solid var(--brass-light);
-    background: rgba(18,21,10,.8); color: var(--brass-light); font-size: 1.2em;
+    width: 4.5em; height: 4.5em; border-radius: 50%; border: 0;
+    background: var(--white); color: var(--navy); font-size: 1.2em;
+    box-shadow: 0 .5em 1.5em rgba(0,0,0,.4);
   }
   #bigPlay.show { display: block; }
 
@@ -46,101 +53,103 @@
   .hotspot { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .3s; }
   .hotspot .dot {
     position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
-    background: var(--brass-light); box-shadow: 0 0 0 3px #d4aa5555, 0 0 10px rgba(0,0,0,.6);
+    background: var(--orange); box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 10px rgba(0,0,0,.6);
   }
   .hotspot .leader {
     position: absolute; left: -.5px; bottom: 0; width: 1px; height: var(--lift, 56px);
-    background: linear-gradient(to top, var(--brass-light), #b8923a88);
+    background: rgba(255,255,255,.85);
   }
   .hotspot .card {
     position: absolute; left: 0; bottom: var(--lift, 56px); transform: translateX(-50%);
     pointer-events: auto; text-align: left; width: max-content; max-width: 15em;
-    background: rgba(18, 21, 10, .9); border: .0625em solid var(--brass); border-radius: .5em;
-    padding: .4em .8em .5em; box-shadow: 0 4px 18px rgba(0,0,0,.55); line-height: 1.3;
-    transition: background .2s, border-color .2s;
+    background: rgba(0,12,25,.9); border: 0; border-left: .25em solid var(--orange); border-radius: var(--radius-s);
+    padding: .45em .85em .55em; box-shadow: 0 4px 18px rgba(0,0,0,.5); line-height: 1.3;
+    transition: background .2s;
   }
-  .hotspot .card:hover { background: rgba(29, 33, 17, .96); border-color: var(--brass-light); }
-  .hotspot .card:focus-visible { outline: .15em solid var(--focus); outline-offset: .2em; }
-  .hotspot .card b { display: block; font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.05em; }
-  .hotspot .card span { display: block; color: var(--brass-light); font-size: .75em; letter-spacing: .06em; }
-  .hotspot .card small { display: block; color: var(--cream); font-size: .78em; margin-top: .2em; }
-  .hotspot.far { opacity: .55; }
+  .hotspot .card:hover { background: rgba(10,26,44,.97); }
+  .hotspot .card b { display: block; font-weight: 700; color: var(--white); font-size: 1.05em; letter-spacing: -.01em; }
+  .hotspot .card span { display: block; color: var(--orange); font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .hotspot .card small { display: block; color: var(--silver); font-size: .8em; margin-top: .25em; }
+  .hotspot.far { opacity: .75; }
   #hotspots.off { display: none; }
 
   #ui {
-    position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(820px, 94vw);
-    background: rgba(29, 33, 17, .86); backdrop-filter: blur(6px);
-    border: .0625em solid var(--line); border-radius: .8em; padding: .7em 1.2em;
+    position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(840px, 94vw);
+    background: rgba(0,12,25,.88); backdrop-filter: blur(6px);
+    border-radius: var(--radius); padding: .7em 1.1em;
     box-shadow: 0 10px 40px rgba(0,0,0,.45);
-    display: flex; align-items: center; gap: 1em;
+    display: flex; align-items: center; gap: .8em;
   }
-  .pill {
-    border: .0625em solid var(--brass); color: var(--brass-light); background: none;
-    border-radius: 2em; padding: .2em .95em; font-size: .85em; white-space: nowrap;
+  /* Buttons follow elblearning.com: 5px corners, uppercase, invert on hover */
+  .btn {
+    border: .1rem solid var(--white); color: var(--white); background: transparent;
+    border-radius: var(--radius-s); padding: .3em .85em; font-size: .75em; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+    transition: background .2s, color .2s, border-color .2s;
   }
-  .pill:hover { background: #b8923a26; }
-  .pill[aria-pressed=true] { background: var(--brass); color: var(--ink); }
-  #play { min-width: 5.2em; }
-  #time { font-variant-numeric: tabular-nums; font-size: .8em; color: var(--muted); white-space: nowrap; }
-  #look { font-variant-numeric: tabular-nums; font-size: .75em; color: var(--muted); white-space: nowrap; min-width: 9.5em; }
+  .btn:hover { background: var(--white); color: var(--navy); }
+  .btn[aria-pressed=false] { border-color: rgba(255,255,255,.35); color: var(--silver); }
+  /* Emphasis = solid white; orange is kept for accents, never as a button fill. */
+  .btn.primary, #vr.ready { background: var(--white); border-color: var(--white); color: var(--navy); }
+  .btn.primary:hover, #vr.ready:hover { background: transparent; color: var(--white); }
+  #vr.unavailable { border-color: rgba(255,255,255,.35); color: var(--silver); }
+  #play { min-width: 5.8em; }
+  #time { font-variant-numeric: tabular-nums; font-size: .8em; color: var(--silver); white-space: nowrap; }
+  #look { font-variant-numeric: tabular-nums; font-size: .75em; color: var(--silver); white-space: nowrap; min-width: 9.5em; }
 
   /* Draggable scrubber (same pattern as the White House timeline) */
   .scrubber { position: relative; flex: 1; height: 28px; cursor: pointer; touch-action: none; user-select: none; }
   .scrubber:focus-visible { outline: none; }
-  .scrubber:focus-visible .handle { outline: .15em solid var(--focus); outline-offset: .25em; }
+  .scrubber:focus-visible .handle { outline: .125rem solid var(--white); outline-offset: .25em; }
   .rail, .fill, .buffered { position: absolute; left: 0; top: 14px; height: 4px; margin-top: -2px; border-radius: 2px; }
-  .rail { right: 0; background: #b8923a33; }
-  .buffered { width: var(--buf, 0%); background: #b8923a40; }
-  .fill { width: var(--pct, 0%); background: linear-gradient(to right, #b8923a99, var(--brass)); }
+  .rail { right: 0; background: rgba(255,255,255,.18); }
+  .buffered { width: var(--buf, 0%); background: rgba(255,255,255,.3); }
+  .fill { width: var(--pct, 0%); background: var(--orange); }
   .handle {
     position: absolute; top: 14px; left: var(--pct, 0%); width: 18px; height: 18px; margin: -9px 0 0 -9px;
-    border-radius: 50%; background: var(--brass-light); border: 3px solid var(--ink);
-    box-shadow: 0 0 0 1px var(--brass), 0 2px 8px rgba(0,0,0,.5); transition: transform .15s;
+    border-radius: 50%; background: var(--orange); border: 3px solid var(--white);
+    box-shadow: 0 2px 8px rgba(0,0,0,.5); transition: transform .15s;
   }
   .scrubber:hover .handle { transform: scale(1.15); }
   .scrubber.dragging .handle { transform: scale(1.3); }
 
   /* Headset prompt, help and in-headset screen */
-  .primary {
-    border: .0625em solid var(--brass); background: var(--brass); color: var(--ink);
-    border-radius: 2em; padding: .35em 1.2em; font-size: .9em;
-  }
-  .primary:hover { background: var(--brass-light); }
-  #vr.ready { background: var(--brass); color: var(--ink); }
-  #vr.unavailable { border-color: #b8923a66; color: var(--muted); }
   #xrPrompt {
-    position: absolute; top: 1.4em; right: 1.6em; display: flex; align-items: center; gap: 1em;
-    background: rgba(18, 21, 10, .92); border: .0625em solid var(--brass); border-radius: .7em;
-    padding: .7em .8em .7em 1.1em; box-shadow: 0 8px 30px rgba(0,0,0,.5); max-width: min(30em, 92vw);
+    position: absolute; top: 1.2em; right: 1.6em; display: flex; align-items: center; gap: 1em;
+    background: var(--navy); border-left: .25em solid var(--orange); border-radius: var(--radius-s);
+    padding: .75em .8em .75em 1.1em; box-shadow: 0 8px 30px rgba(0,0,0,.5); max-width: min(30em, 92vw);
     animation: drop .5s ease-out;
   }
   #xrPrompt[hidden] { display: none; }
-  #xrPrompt b { display: block; font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.1em; }
-  #xrPrompt span { display: block; font-size: .82em; color: var(--cream); }
-  #xrPrompt .close { background: none; border: 0; color: var(--muted); font-size: 1.3em; line-height: 1; padding: 0 .2em; }
+  #xrPrompt b { display: block; font-weight: 700; color: var(--white); font-size: 1.05em; }
+  #xrPrompt span { display: block; font-size: .85em; color: var(--silver); }
+  #xrPrompt .close { background: none; border: 0; color: var(--silver); font-size: 1.3em; line-height: 1; padding: 0 .2em; }
   @keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
   #xrHelp {
-    max-width: min(34em, 92vw); background: var(--warm); color: var(--cream);
-    border: .0625em solid var(--brass); border-radius: .8em; padding: 1.4em 1.6em;
+    max-width: min(34em, 92vw); background: var(--white); color: var(--navy);
+    border: 0; border-top: .3em solid var(--orange); border-radius: var(--radius); padding: 1.5em 1.7em;
   }
-  #xrHelp::backdrop { background: rgba(10, 12, 6, .7); }
-  #xrHelp h2 { font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.4em; margin-bottom: .3em; }
-  #xrHelp ol { margin: .7em 0; padding-left: 1.3em; font-size: .9em; }
+  #xrHelp::backdrop { background: rgba(0,12,25,.75); }
+  #xrHelp h2 { font-weight: 700; font-size: 1.45em; letter-spacing: -.02em; margin-bottom: .3em; }
+  #xrHelp ol { margin: .7em 0; padding-left: 1.3em; font-size: .92em; }
   #xrHelp li { margin: .35em 0; }
-  #xrHelp b { color: var(--paper); font-weight: 600; }
-  #xrHelp .small, #xrHelpStatus { font-size: .82em; color: var(--muted); }
-  #xrHelp form { text-align: right; margin-top: .8em; }
+  #xrHelp b { font-weight: 700; }
+  #xrHelp .small, #xrHelpStatus { font-size: .85em; color: #646a70; }
+  #xrHelp form { text-align: right; margin-top: .9em; }
+  #xrHelp { margin: auto; }   /* the global margin reset would otherwise pin the dialog to the top-left */
+  #xrHelp .btn.primary { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  #xrHelp .btn.primary:hover { background: transparent; color: var(--navy); }
   #xrOverlay {
     position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
-    background: radial-gradient(ellipse at 50% 40%, #262b16 0%, var(--warm) 40%, var(--ink) 85%);
+    background: radial-gradient(ellipse at 50% 40%, #12263d 0%, var(--navy-2) 40%, var(--navy) 85%);
   }
   #xrOverlay[hidden] { display: none; }
-  #xrOverlay p { max-width: 26em; margin: .5em auto 1.2em; font-family: var(--serif); color: var(--paper); font-size: 1.2em; }
+  #xrOverlay p { max-width: 26em; margin: .6em auto 1.3em; color: var(--white); font-size: 1.25em; font-weight: 600; }
 
   @media (max-width: 48em) {
-    #heading { padding: 1em 1em 2em; } h1 { font-size: 1.6em; }
+    #heading { padding: 1em 1em 2em; gap: .8em; } h1 { font-size: 1.35em; } .elb-logo { width: 2.6rem; }
     #xrPrompt { top: auto; bottom: 7.5em; right: 50%; transform: translateX(50%); }
-    #ui { flex-wrap: wrap; gap: .5em .8em; padding: .6em .9em; }
+    #ui { flex-wrap: wrap; gap: .5em .7em; padding: .6em .9em; }
     .scrubber { flex-basis: 100%; order: -1; }
     #look { display: none; }
   }
@@ -151,30 +160,31 @@
 </head>
 <body>
 <header id="heading">
-  <div class="eyebrow">360° video</div>
-  <h1>Mountain <em>river</em></h1>
+  <a href="../" title="All samples"><svg xmlns="http://www.w3.org/2000/svg" class="elb-logo" role="img" aria-label="ELB Learning" viewBox="0 0 82.262 60"><g transform="translate(0 3)"><path d="M68.017,12.369a23.667,23.667,0,0,0-10.709,1.162V3.229a3.229,3.229,0,1,0-6.459,0V16.7a85.941,85.941,0,0,0-10.837,8.644C32.6,31.935,25.608,38.168,16,37.268c-3.734-.345-7.492-2.469-8.931-6.031H26.117a5.125,5.125,0,0,0,3.939-1.84,5.072,5.072,0,0,0,1.113-4.155A15.707,15.707,0,0,0,0,27.891c0,.03,0,.062,0,.091v.052C.015,36.3,6.473,42.874,15.409,43.7q1.237.113,2.426.112c7.978,0,14.4-3.714,20.067-8.179v5.5a3.229,3.229,0,1,0,6.459,0V30.124c7.178-6.383,13.967-12.406,22.9-11.34A9.47,9.47,0,0,1,75.8,28.008a9.248,9.248,0,0,1-18.5,0V23.692c-.714.386-1.421.828-2.127,1.292l-.007,0c-.215.142-.429.293-.644.44q-.459.317-.919.652-.44.321-.881.656c-.172.132-.345.265-.517.4-.45.353-.9.713-1.354,1.088h0l-.011.009V41.134a3.229,3.229,0,1,0,6.459,0V40.67A15.673,15.673,0,0,0,82.262,28.008,15.928,15.928,0,0,0,68.017,12.369M14.993,18.786a9.245,9.245,0,0,1,9.386,5.992H7.067a9.41,9.41,0,0,1,7.926-5.992" transform="translate(0 -2.999)" fill="currentColor"></path><path d="M96.845,17.91V3.229a3.229,3.229,0,1,0-6.458,0V23.443l.234-.208c1.993-1.772,4.054-3.6,6.225-5.326" transform="translate(-52.485 -3)" fill="currentColor"></path><path d="M188.639,96.263a2,2,0,1,0,2,2,1.994,1.994,0,0,0-2-2m0,3.669a1.669,1.669,0,1,1,1.669-1.669,1.672,1.672,0,0,1-1.669,1.669" transform="translate(-108.376 -58.897)" fill="currentColor"></path><path d="M191.271,99.007a.705.705,0,0,0-.773-.7h-.934V100.6h.349V99.7h.368l.594.905h.424l-.613-.915a.671.671,0,0,0,.585-.679m-1.358.387V98.6h.585a.379.379,0,0,1,.415.406.375.375,0,0,1-.415.387Z" transform="translate(-110.074 -60.085)" fill="currentColor"></path></g><g transform="translate(0 3)"><path d="M2.011,121.24H.606a.605.605,0,0,0-.606.605v7.78a.605.605,0,0,0,.606.606H5.184a.605.605,0,0,0,.606-.606v-1.095H2.011Z" transform="translate(0 -73.401)" fill="currentColor"></path><path d="M27.373,121.24H22.1a.605.605,0,0,0-.606.605v7.78a.606.606,0,0,0,.606.606h5.271a.606.606,0,0,0,.606-.606V128.6h-4.47V126.5h2.528a.606.606,0,0,0,.606-.606v-1.04H23.508v-1.98h4.47v-1.025a.605.605,0,0,0-.606-.605" transform="translate(-12.483 -73.401)" fill="currentColor"></path><path d="M50.253,121.24H48.331a.605.605,0,0,0-.567.392l-3.236,8.6h1.753a.606.606,0,0,0,.574-.413l.34-1.011h4.2l.34,1.011a.605.605,0,0,0,.574.413h1.753l-3.248-8.6a.606.606,0,0,0-.567-.392m-2.564,5.938,1.411-4.112a.2.2,0,0,1,.382,0l1.427,4.113Z" transform="translate(-25.857 -73.401)" fill="currentColor"></path><path d="M82.208,124.164a2.838,2.838,0,0,0-3.065-2.924H75.259a.619.619,0,0,0-.619.619v8.373h1.406a.606.606,0,0,0,.605-.606v-2.581h1.577l1.412,2.85a.605.605,0,0,0,.542.337H82.1l-1.865-3.361.23-.082a2.633,2.633,0,0,0,1.739-2.625M78.777,125.4H76.652v-2.53h2.125a1.27,1.27,0,1,1,0,2.53" transform="translate(-43.341 -73.401)" fill="currentColor"></path><path d="M107.973,121.845V127.1l-4.122-5.863h-1.576a.607.607,0,0,0-.606.605v8.386h1.406a.606.606,0,0,0,.606-.606V124.1l4.292,6.134h1.42a.606.606,0,0,0,.606-.606V121.24h-1.419a.605.605,0,0,0-.606.605" transform="translate(-59.036 -73.401)" fill="currentColor"></path><path d="M131.947,121.859v8.372h1.405a.605.605,0,0,0,.605-.606V121.24h-1.392a.619.619,0,0,0-.619.619" transform="translate(-76.618 -73.401)" fill="currentColor"></path><path d="M153.456,121.845V127.1l-4.122-5.863h-1.576a.607.607,0,0,0-.605.605v8.386h1.406a.606.606,0,0,0,.605-.606V124.1l4.292,6.134h1.42a.606.606,0,0,0,.606-.606V121.24h-1.419a.606.606,0,0,0-.606.605" transform="translate(-85.447 -73.401)" fill="currentColor"></path><path d="M183.335,125.087h-3.52v1a.606.606,0,0,0,.606.606h1.552v1.1l-.076.062a3.145,3.145,0,0,1-1.909.612,2.8,2.8,0,0,1-2.826-2.765,2.943,2.943,0,0,1,2.256-3.031,2.762,2.762,0,0,1,.57-.062,2.558,2.558,0,0,1,1.683.641.812.812,0,0,0,.92.122l1.123-.592a4.2,4.2,0,0,0-3.726-1.9,4.663,4.663,0,1,0,0,9.316,5.217,5.217,0,0,0,3.953-1.706v-2.787a.605.605,0,0,0-.606-.605" transform="translate(-101.678 -73.185)" fill="currentColor"></path></g></svg></a>
+  <span class="divider"></span>
+  <div><div class="label">360° video</div><h1>Mountain river</h1></div>
 </header>
 <div id="hotspots"></div>
 <div id="hint">Drag to look around · scroll or pinch to zoom</div>
 <button id="bigPlay" type="button" aria-label="Play video">▶</button>
 
 <div id="ui">
-  <button id="play" class="pill" type="button">Pause</button>
+  <button id="play" class="btn" type="button">Pause</button>
   <div class="scrubber" id="scrubber" role="slider" tabindex="0" aria-label="Video position"
        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="rail"></div><div class="buffered"></div><div class="fill"></div><div class="handle"></div>
   </div>
   <span id="time">0:00 / 0:00</span>
   <span id="look" aria-live="off">Yaw 0° · Pitch 0°</span>
-  <button id="labelsBtn" class="pill" type="button" aria-pressed="true">Labels</button>
-  <button id="center" class="pill" type="button" title="Look straight ahead">Recenter</button>
-  <button id="vr" class="pill" type="button">VR</button>
+  <button id="labelsBtn" class="btn" type="button" aria-pressed="true">Labels</button>
+  <button id="center" class="btn" type="button" title="Look straight ahead">Recenter</button>
+  <button id="vr" class="btn" type="button">VR</button>
 </div>
 
 <!-- Shown when a headset is ready: browsers only allow entering VR from a click -->
 <div id="xrPrompt" role="region" aria-label="Headset ready" hidden>
   <div><b>Headset ready</b><span>Put on your Meta Quest and step into the river valley.</span></div>
-  <button id="xrPromptEnter" type="button" class="primary">Enter VR</button>
+  <button id="xrPromptEnter" type="button" class="btn primary">Enter VR</button>
   <button id="xrPromptClose" type="button" class="close" aria-label="Dismiss">×</button>
 </div>
 
@@ -190,15 +200,15 @@
     <li>Reload this page. A <b>Headset ready</b> banner appears with an <b>Enter VR</b> button.</li>
   </ol>
   <p class="small">In the headset: point a controller (or pinch with your hand) at a peak label to open it, and pull the trigger anywhere else to play or pause.</p>
-  <form method="dialog"><button class="primary">Close</button></form>
+  <form method="dialog"><button class="btn primary">Close</button></form>
 </dialog>
 
 <!-- Covers the desktop view while the video plays in the headset -->
 <div id="xrOverlay" hidden>
   <div>
-    <div class="eyebrow">Playing in your headset</div>
+    <div class="label">Playing in your headset</div>
     <p>Look around in the Quest. Point at a label to open it; trigger anywhere else to play or pause.</p>
-    <button id="xrExit" type="button" class="primary">Exit VR</button>
+    <button id="xrExit" type="button" class="btn primary">Exit VR</button>
   </div>
 </div>
 
@@ -443,7 +453,8 @@ checkHeadset();
 const vr3D = new THREE.Group();
 vr3D.visible = false;
 scene.add(vr3D);
-const LABEL_DIST = 10;                          // metres; far enough to feel like part of the scene
+const FONT = 'proxima-nova, "Proxima Nova", "Helvetica Neue", Arial, sans-serif';
+const LABEL_DIST = 10;                         // metres; far enough to feel like part of the scene
 const CARD_W = 2.3;                             // metres wide at that distance (about 13 degrees)
 
 function drawCard(h, open, hover) {
@@ -459,21 +470,22 @@ function drawCard(h, open, hover) {
     if (line) lines.push(line);
     return lines;
   };
-  const noteFont = '28px system-ui, "Segoe UI", sans-serif';
-  const note = open ? wrap(h.note, noteFont, W - pad * 2) : [];
+  const noteFont = `28px ${FONT}`;
+  const note = open ? wrap(h.note, noteFont, W - pad * 2 - 8) : [];
   const H = pad + 50 + 34 + (open ? 14 + note.length * 36 : 0) + pad - 6;
   c.width = W; c.height = H;
-  ctx.fillStyle = hover ? 'rgba(36, 41, 21, 0.95)' : 'rgba(18, 21, 10, 0.9)';
-  ctx.strokeStyle = hover ? '#d4aa55' : '#b8923a';
-  ctx.lineWidth = hover ? 5 : 3;
-  ctx.beginPath(); ctx.roundRect(3, 3, W - 6, H - 6, 18); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f4efe6'; ctx.font = '46px Georgia, "Times New Roman", serif';
+  // ELB style: navy card, orange accent bar on the left, white border when pointed at.
+  ctx.fillStyle = hover ? 'rgba(10, 26, 44, 0.97)' : 'rgba(0, 12, 25, 0.9)';
+  ctx.beginPath(); ctx.roundRect(3, 3, W - 6, H - 6, 12); ctx.fill();
+  if (hover) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke(); }
+  ctx.fillStyle = '#ff4800'; ctx.beginPath(); ctx.roundRect(3, 3, 12, H - 6, [12, 0, 0, 12]); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.font = `700 46px ${FONT}`;
   ctx.textBaseline = 'top';
-  ctx.fillText(h.title, pad, pad);
-  ctx.fillStyle = '#d4aa55'; ctx.font = '26px system-ui, "Segoe UI", sans-serif';
-  ctx.fillText(h.sub.toUpperCase() + (open ? '' : '   ›'), pad, pad + 56);
-  ctx.fillStyle = '#e8e0d0'; ctx.font = noteFont;
-  note.forEach((l, i) => ctx.fillText(l, pad, pad + 104 + i * 36));
+  ctx.fillText(h.title, pad + 8, pad);
+  ctx.fillStyle = '#ff4800'; ctx.font = `700 25px ${FONT}`;
+  ctx.fillText(h.sub.toUpperCase() + (open ? '' : '   ›'), pad + 8, pad + 56);
+  ctx.fillStyle = '#c8cacc'; ctx.font = noteFont;
+  note.forEach((l, i) => ctx.fillText(l, pad + 8, pad + 104 + i * 36));
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -496,10 +508,10 @@ const vrCards = HOTSPOTS.map(h => {
   card.position.copy(anchor);
   card.lookAt(0, 0, 0);
   const dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24),
-    new THREE.MeshBasicMaterial({ color: 0xd4aa55, depthTest: false }));
+    new THREE.MeshBasicMaterial({ color: 0xff4800, depthTest: false }));
   dot.position.copy(peak); dot.lookAt(0, 0, 0); dot.renderOrder = 2;
   const leader = new THREE.Line(new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({ color: 0xd4aa55, transparent: true, opacity: 0.8, depthTest: false }));
+    new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false }));
   leader.renderOrder = 2;
   vr3D.add(card, dot, leader);
   const item = { h, card, mat, looks, leader, peak, anchor, open: false, hover: false };
@@ -523,7 +535,7 @@ const raycaster = new THREE.Raycaster();
 const rayGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]);
 const pointers3D = [0, 1].map(i => {
   const ctrl = renderer.xr.getController(i);
-  const ray = new THREE.Line(rayGeom, new THREE.LineBasicMaterial({ color: 0xd4aa55, transparent: true, opacity: 0.7 }));
+  const ray = new THREE.Line(rayGeom, new THREE.LineBasicMaterial({ color: 0xff4800, transparent: true, opacity: 0.8 }));
   ray.scale.z = 6;
   ctrl.add(ray);
   ctrl.addEventListener('connected', e => { ray.visible = e.data.targetRayMode !== 'gaze'; });
