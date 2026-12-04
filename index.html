@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12150a">
+<title>Mountain River · 360° video</title>
+<style>
+  :root {
+    --ink:#12150a; --warm:#1d2111; --paper:#f4efe6; --cream:#e8e0d0; --muted:#a09282;
+    --brass:#b8923a; --brass-light:#d4aa55; --line:#b8923a47; --focus:#fff;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: var(--ink); }
+  body { color: var(--cream); font-family: var(--sans); line-height: 1.55; }
+  canvas { display: block; cursor: grab; touch-action: none; outline: none; }
+  canvas.dragging { cursor: grabbing; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, canvas:focus-visible { outline: .15em solid var(--focus); outline-offset: -.3em; }
+
+  #heading {
+    position: absolute; top: 0; left: 0; right: 0; padding: 1.4em 2em 3em; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(18,21,10,.75), transparent);
+  }
+  .eyebrow { color: var(--brass-light); letter-spacing: .2em; text-transform: uppercase; font-size: .8em; }
+  h1 { font-family: var(--serif); color: var(--paper); font-size: 2.2em; font-weight: 400; line-height: 1.1; }
+  h1 em { color: var(--brass-light); }
+
+  #hint {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); pointer-events: none;
+    background: rgba(18,21,10,.78); border: .0625em solid var(--brass); border-radius: 2em;
+    padding: .5em 1.3em; font-size: .9em; color: var(--paper); transition: opacity .6s;
+  }
+  #hint.gone { opacity: 0; }
+  #bigPlay {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: none;
+    width: 4.5em; height: 4.5em; border-radius: 50%; border: .125em solid var(--brass-light);
+    background: rgba(18,21,10,.8); color: var(--brass-light); font-size: 1.2em;
+  }
+  #bigPlay.show { display: block; }
+
+  /* Peak labels: a dot on the summit, a leader line, and a card above it */
+  #hotspots { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .hotspot { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity .3s; }
+  .hotspot .dot {
+    position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--brass-light); box-shadow: 0 0 0 3px #d4aa5555, 0 0 10px rgba(0,0,0,.6);
+  }
+  .hotspot .leader {
+    position: absolute; left: -.5px; bottom: 0; width: 1px; height: var(--lift, 56px);
+    background: linear-gradient(to top, var(--brass-light), #b8923a88);
+  }
+  .hotspot .card {
+    position: absolute; left: 0; bottom: var(--lift, 56px); transform: translateX(-50%);
+    pointer-events: auto; text-align: left; width: max-content; max-width: 15em;
+    background: rgba(18, 21, 10, .9); border: .0625em solid var(--brass); border-radius: .5em;
+    padding: .4em .8em .5em; box-shadow: 0 4px 18px rgba(0,0,0,.55); line-height: 1.3;
+    transition: background .2s, border-color .2s;
+  }
+  .hotspot .card:hover { background: rgba(29, 33, 17, .96); border-color: var(--brass-light); }
+  .hotspot .card:focus-visible { outline: .15em solid var(--focus); outline-offset: .2em; }
+  .hotspot .card b { display: block; font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.05em; }
+  .hotspot .card span { display: block; color: var(--brass-light); font-size: .75em; letter-spacing: .06em; }
+  .hotspot .card small { display: block; color: var(--cream); font-size: .78em; margin-top: .2em; }
+  .hotspot.far { opacity: .55; }
+  #hotspots.off { display: none; }
+
+  #ui {
+    position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(820px, 94vw);
+    background: rgba(29, 33, 17, .86); backdrop-filter: blur(6px);
+    border: .0625em solid var(--line); border-radius: .8em; padding: .7em 1.2em;
+    box-shadow: 0 10px 40px rgba(0,0,0,.45);
+    display: flex; align-items: center; gap: 1em;
+  }
+  .pill {
+    border: .0625em solid var(--brass); color: var(--brass-light); background: none;
+    border-radius: 2em; padding: .2em .95em; font-size: .85em; white-space: nowrap;
+  }
+  .pill:hover { background: #b8923a26; }
+  .pill[aria-pressed=true] { background: var(--brass); color: var(--ink); }
+  #play { min-width: 5.2em; }
+  #time { font-variant-numeric: tabular-nums; font-size: .8em; color: var(--muted); white-space: nowrap; }
+  #look { font-variant-numeric: tabular-nums; font-size: .75em; color: var(--muted); white-space: nowrap; min-width: 9.5em; }
+
+  /* Draggable scrubber (same pattern as the White House timeline) */
+  .scrubber { position: relative; flex: 1; height: 28px; cursor: pointer; touch-action: none; user-select: none; }
+  .scrubber:focus-visible { outline: none; }
+  .scrubber:focus-visible .handle { outline: .15em solid var(--focus); outline-offset: .25em; }
+  .rail, .fill, .buffered { position: absolute; left: 0; top: 14px; height: 4px; margin-top: -2px; border-radius: 2px; }
+  .rail { right: 0; background: #b8923a33; }
+  .buffered { width: var(--buf, 0%); background: #b8923a40; }
+  .fill { width: var(--pct, 0%); background: linear-gradient(to right, #b8923a99, var(--brass)); }
+  .handle {
+    position: absolute; top: 14px; left: var(--pct, 0%); width: 18px; height: 18px; margin: -9px 0 0 -9px;
+    border-radius: 50%; background: var(--brass-light); border: 3px solid var(--ink);
+    box-shadow: 0 0 0 1px var(--brass), 0 2px 8px rgba(0,0,0,.5); transition: transform .15s;
+  }
+  .scrubber:hover .handle { transform: scale(1.15); }
+  .scrubber.dragging .handle { transform: scale(1.3); }
+
+  /* Headset prompt, help and in-headset screen */
+  .primary {
+    border: .0625em solid var(--brass); background: var(--brass); color: var(--ink);
+    border-radius: 2em; padding: .35em 1.2em; font-size: .9em;
+  }
+  .primary:hover { background: var(--brass-light); }
+  #vr.ready { background: var(--brass); color: var(--ink); }
+  #vr.unavailable { border-color: #b8923a66; color: var(--muted); }
+  #xrPrompt {
+    position: absolute; top: 1.4em; right: 1.6em; display: flex; align-items: center; gap: 1em;
+    background: rgba(18, 21, 10, .92); border: .0625em solid var(--brass); border-radius: .7em;
+    padding: .7em .8em .7em 1.1em; box-shadow: 0 8px 30px rgba(0,0,0,.5); max-width: min(30em, 92vw);
+    animation: drop .5s ease-out;
+  }
+  #xrPrompt[hidden] { display: none; }
+  #xrPrompt b { display: block; font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.1em; }
+  #xrPrompt span { display: block; font-size: .82em; color: var(--cream); }
+  #xrPrompt .close { background: none; border: 0; color: var(--muted); font-size: 1.3em; line-height: 1; padding: 0 .2em; }
+  @keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
+  #xrHelp {
+    max-width: min(34em, 92vw); background: var(--warm); color: var(--cream);
+    border: .0625em solid var(--brass); border-radius: .8em; padding: 1.4em 1.6em;
+  }
+  #xrHelp::backdrop { background: rgba(10, 12, 6, .7); }
+  #xrHelp h2 { font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.4em; margin-bottom: .3em; }
+  #xrHelp ol { margin: .7em 0; padding-left: 1.3em; font-size: .9em; }
+  #xrHelp li { margin: .35em 0; }
+  #xrHelp b { color: var(--paper); font-weight: 600; }
+  #xrHelp .small, #xrHelpStatus { font-size: .82em; color: var(--muted); }
+  #xrHelp form { text-align: right; margin-top: .8em; }
+  #xrOverlay {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    background: radial-gradient(ellipse at 50% 40%, #262b16 0%, var(--warm) 40%, var(--ink) 85%);
+  }
+  #xrOverlay[hidden] { display: none; }
+  #xrOverlay p { max-width: 26em; margin: .5em auto 1.2em; font-family: var(--serif); color: var(--paper); font-size: 1.2em; }
+
+  @media (max-width: 48em) {
+    #heading { padding: 1em 1em 2em; } h1 { font-size: 1.6em; }
+    #xrPrompt { top: auto; bottom: 7.5em; right: 50%; transform: translateX(50%); }
+    #ui { flex-wrap: wrap; gap: .5em .8em; padding: .6em .9em; }
+    .scrubber { flex-basis: 100%; order: -1; }
+    #look { display: none; }
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<header id="heading">
+  <div class="eyebrow">360° video</div>
+  <h1>Mountain <em>river</em></h1>
+</header>
+<div id="hotspots"></div>
+<div id="hint">Drag to look around · scroll or pinch to zoom</div>
+<button id="bigPlay" type="button" aria-label="Play video">▶</button>
+
+<div id="ui">
+  <button id="play" class="pill" type="button">Pause</button>
+  <div class="scrubber" id="scrubber" role="slider" tabindex="0" aria-label="Video position"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="rail"></div><div class="buffered"></div><div class="fill"></div><div class="handle"></div>
+  </div>
+  <span id="time">0:00 / 0:00</span>
+  <span id="look" aria-live="off">Yaw 0° · Pitch 0°</span>
+  <button id="labelsBtn" class="pill" type="button" aria-pressed="true">Labels</button>
+  <button id="center" class="pill" type="button" title="Look straight ahead">Recenter</button>
+  <button id="vr" class="pill" type="button">VR</button>
+</div>
+
+<!-- Shown when a headset is ready: browsers only allow entering VR from a click -->
+<div id="xrPrompt" role="region" aria-label="Headset ready" hidden>
+  <div><b>Headset ready</b><span>Put on your Meta Quest and step into the river valley.</span></div>
+  <button id="xrPromptEnter" type="button" class="primary">Enter VR</button>
+  <button id="xrPromptClose" type="button" class="close" aria-label="Dismiss">×</button>
+</div>
+
+<!-- Setup help when no headset is found -->
+<dialog id="xrHelp" aria-labelledby="xrHelpTitle">
+  <h2 id="xrHelpTitle">Watch in a Meta Quest headset</h2>
+  <p id="xrHelpStatus"></p>
+  <ol>
+    <li>Use <b>Chrome</b> or <b>Edge</b> on this PC (WebXR isn't available in Firefox).</li>
+    <li>Open the <b>Meta Horizon Link</b> app → <b>Settings → General</b> and, under <b>OpenXR Runtime</b>, click <b>Set Meta Horizon Link as active</b>.</li>
+    <li>Connect the headset with a Link cable or Air Link and confirm you're in the Link home space.</li>
+    <li>Open this page from <b>localhost</b> or <b>https</b>. WebXR is blocked on plain http addresses.</li>
+    <li>Reload this page. A <b>Headset ready</b> banner appears with an <b>Enter VR</b> button.</li>
+  </ol>
+  <p class="small">In the headset: point a controller (or pinch with your hand) at a peak label to open it, and pull the trigger anywhere else to play or pause.</p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<!-- Covers the desktop view while the video plays in the headset -->
+<div id="xrOverlay" hidden>
+  <div>
+    <div class="eyebrow">Playing in your headset</div>
+    <p>Look around in the Quest. Point at a label to open it; trigger anywhere else to play or pause.</p>
+    <button id="xrExit" type="button" class="primary">Exit VR</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ?src=other.mp4 plays a different equirectangular (2:1) video from this folder.
+const SRC = new URLSearchParams(location.search).get('src') || 'mountain-360-web.mp4';
+
+// Labels pinned to the scene: yaw in degrees (0 = video centre, + = right, matches the Yaw
+// readout), pitch (+ = up). The camera is fixed, so the peaks stay put for the whole clip.
+// Names borrowed from Pennsylvania's Appalachians for this demo scene.
+const HOTSPOTS = [
+  { yaw: 19,   pitch: 13.5, title: 'Mount Davis',     sub: 'Laurel Highlands',
+    note: 'Namesake of the highest point in Pennsylvania, 3,213 ft.' },
+  { yaw: 35,   pitch: 10.5, title: 'Blue Knob',       sub: 'Allegheny Front',
+    note: 'Named for the state’s second-highest summit, 3,146 ft.' },
+  { yaw: -50,  pitch: 37,   title: 'Tussey Mountain', sub: 'Ridge-and-Valley',
+    note: 'A long forested ridge typical of central Pennsylvania.' },
+  { yaw: -154, pitch: 15,   title: 'Hawk Mountain',   sub: 'Kittatinny Ridge',
+    note: 'Named for the famous autumn hawk-watching lookout.' },
+  { yaw: 93,   pitch: 17,   title: 'Big Pocono',      sub: 'Pocono Plateau',
+    note: 'Named for the summit of Big Pocono State Park.' },
+];
+
+// ---------- video ----------
+const video = document.createElement('video');
+Object.assign(video, { src: SRC, loop: true, muted: true, playsInline: true, preload: 'auto' });
+video.setAttribute('playsinline', '');
+const texture = new THREE.VideoTexture(video);
+texture.minFilter = THREE.LinearFilter;
+texture.generateMipmaps = false;
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+renderer.domElement.tabIndex = 0;
+renderer.domElement.setAttribute('aria-label', '360 degree view. Use arrow keys to look around, plus and minus to zoom.');
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 1000);
+
+// Inside-out sphere; the shader maps each view direction straight to equirectangular UVs,
+// so the centre of the video is straight ahead and there is no orientation guesswork.
+const sphere = new THREE.Mesh(
+  new THREE.SphereGeometry(500, 96, 64),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { map: { value: texture } },
+    vertexShader: /* glsl */`
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */`
+      uniform sampler2D map;
+      varying vec3 vDir;
+      const float PI = 3.141592653589793;
+      void main() {
+        vec3 d = normalize(vDir);
+        vec2 uv = vec2(0.5 + atan(d.x, -d.z) / (2.0 * PI), 0.5 + asin(clamp(d.y, -1.0, 1.0)) / PI);
+        gl_FragColor = texture2D(map, uv);    // video colours passed through unchanged
+      }`,
+  })
+);
+scene.add(sphere);
+
+// ---------- looking around ----------
+let yaw = 0, pitch = 0, fov = 75;              // radians / degrees
+let velYaw = 0, velPitch = 0;
+const MIN_FOV = 30, MAX_FOV = 100;
+const canvas = renderer.domElement;
+const pointers = new Map();
+let pinchStart = 0, fovStart = fov, lastMove = 0;
+
+function hideHint() { document.getElementById('hint').classList.add('gone'); }
+
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.classList.add('dragging');
+  velYaw = velPitch = 0;
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchStart = Math.hypot(a.x - b.x, a.y - b.y); fovStart = fov;
+  }
+  hideHint();
+});
+canvas.addEventListener('pointermove', e => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  if (pointers.size === 2) {
+    p.x = e.clientX; p.y = e.clientY;
+    const [a, b] = [...pointers.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchStart) fov = THREE.MathUtils.clamp(fovStart * pinchStart / dist, MIN_FOV, MAX_FOV);
+    return;
+  }
+  // Drag speed scales with zoom so the scene stays under the pointer.
+  const k = THREE.MathUtils.degToRad(fov) / innerHeight;
+  const dx = (e.clientX - p.x) * k, dy = (e.clientY - p.y) * k;
+  yaw += dx; pitch += dy;
+  const now = performance.now(), dt = Math.max(1, now - lastMove) / 1000;
+  velYaw = dx / dt; velPitch = dy / dt; lastMove = now;
+  p.x = e.clientX; p.y = e.clientY;
+});
+const endPointer = e => {
+  pointers.delete(e.pointerId);
+  if (!pointers.size) canvas.classList.remove('dragging');
+  if (performance.now() - lastMove > 80) velYaw = velPitch = 0;   // released without a flick
+  pinchStart = 0;
+};
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  fov = THREE.MathUtils.clamp(fov * Math.exp(e.deltaY * 0.001), MIN_FOV, MAX_FOV);
+  hideHint();
+}, { passive: false });
+canvas.addEventListener('keydown', e => {
+  const step = THREE.MathUtils.degToRad(e.shiftKey ? 30 : 10);
+  const acts = {
+    ArrowLeft: () => yaw += step, ArrowRight: () => yaw -= step,
+    ArrowUp: () => pitch += step, ArrowDown: () => pitch -= step,
+    '+': () => fov = Math.max(MIN_FOV, fov - 5), '=': () => fov = Math.max(MIN_FOV, fov - 5),
+    '-': () => fov = Math.min(MAX_FOV, fov + 5),
+  };
+  if (acts[e.key]) { e.preventDefault(); acts[e.key](); hideHint(); }
+});
+document.getElementById('center').onclick = () => { lookAt(0, 0); fov = 75; };
+
+// ---------- playback controls ----------
+const playBtn = document.getElementById('play');
+const bigPlay = document.getElementById('bigPlay');
+const scrubber = document.getElementById('scrubber');
+const timeEl = document.getElementById('time');
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+async function play() {
+  try { await video.play(); bigPlay.classList.remove('show'); }
+  catch { bigPlay.classList.add('show'); }        // autoplay blocked: wait for a click
+}
+playBtn.onclick = () => (video.paused ? play() : video.pause());
+bigPlay.onclick = play;
+video.addEventListener('play', () => { playBtn.textContent = 'Pause'; });
+video.addEventListener('pause', () => { playBtn.textContent = 'Play'; });
+
+let scrubbing = false;
+const seekTo = e => {
+  const r = scrubber.getBoundingClientRect();
+  const f = THREE.MathUtils.clamp((e.clientX - r.left) / r.width, 0, 1);
+  if (video.duration) video.currentTime = f * video.duration;
+};
+scrubber.addEventListener('pointerdown', e => {
+  scrubbing = true; scrubber.classList.add('dragging');
+  scrubber.setPointerCapture(e.pointerId); seekTo(e);
+});
+scrubber.addEventListener('pointermove', e => { if (scrubbing) seekTo(e); });
+const endScrub = () => { scrubbing = false; scrubber.classList.remove('dragging'); };
+scrubber.addEventListener('pointerup', endScrub);
+scrubber.addEventListener('lostpointercapture', endScrub);
+scrubber.addEventListener('keydown', e => {
+  const d = { ArrowRight: 5, ArrowLeft: -5, PageUp: 15, PageDown: -15 }[e.key];
+  if (d) { e.preventDefault(); video.currentTime = THREE.MathUtils.clamp(video.currentTime + d, 0, video.duration || 0); }
+  if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
+});
+
+function updateControls() {
+  const d = video.duration || 0, t = video.currentTime;
+  scrubber.style.setProperty('--pct', d ? (t / d * 100) + '%' : '0%');
+  if (video.buffered.length && d) scrubber.style.setProperty('--buf', (video.buffered.end(video.buffered.length - 1) / d * 100) + '%');
+  scrubber.setAttribute('aria-valuenow', d ? Math.round(t / d * 100) : 0);
+  scrubber.setAttribute('aria-valuetext', `${fmt(t)} of ${fmt(d)}`);
+  timeEl.textContent = `${fmt(t)} / ${fmt(d)}`;
+}
+
+// ---------- VR headset (WebXR via Meta Horizon Link, or the Quest's own browser) ----------
+// A 360 video only needs head rotation, so the reference space is 'local': the origin is
+// the viewer's head at session start, facing the centre of the video.
+renderer.xr.setReferenceSpaceType('local');
+renderer.xr.setFoveation(0);                   // keep the (already soft) video sharp at the edges
+
+const vrBtn = document.getElementById('vr');
+const xrPrompt = document.getElementById('xrPrompt');
+const xrHelp = document.getElementById('xrHelp');
+const xrHelpStatus = document.getElementById('xrHelpStatus');
+const xrOverlay = document.getElementById('xrOverlay');
+let xrReady = false, promptDismissed = false;
+
+async function checkHeadset() {
+  if (!window.isSecureContext) {
+    xrReady = false;
+    xrHelpStatus.textContent = 'This page is on a plain http address, so the browser blocks VR. Open it from localhost or https.';
+  } else if (!navigator.xr) {
+    xrReady = false;
+    xrHelpStatus.textContent = 'This browser has no WebXR support. Use Chrome or Edge.';
+  } else {
+    try { xrReady = await navigator.xr.isSessionSupported('immersive-vr'); } catch { xrReady = false; }
+    xrHelpStatus.textContent = xrReady ? 'A headset is connected and ready.'
+      : 'No headset found. Check the steps below, then reload this page.';
+  }
+  vrBtn.textContent = renderer.xr.isPresenting ? 'Exit VR' : xrReady ? 'Enter VR' : 'VR setup';
+  vrBtn.classList.toggle('ready', xrReady && !renderer.xr.isPresenting);
+  vrBtn.classList.toggle('unavailable', !xrReady);
+  xrPrompt.hidden = !xrReady || promptDismissed || renderer.xr.isPresenting;
+}
+
+async function enterVR() {
+  // Must run from a click: browsers refuse to start VR without a user gesture.
+  const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['hand-tracking'] });
+  await renderer.xr.setSession(session);
+  promptDismissed = true;
+  xrOverlay.hidden = false;
+  vr3D.visible = true;
+  play();
+  checkHeadset();
+  session.addEventListener('end', () => {
+    xrOverlay.hidden = true; vr3D.visible = false;
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();   // the headset changed it
+    checkHeadset();
+  });
+}
+vrBtn.onclick = () => {
+  if (renderer.xr.isPresenting) return renderer.xr.getSession().end();
+  if (xrReady) return enterVR().catch(err => { xrHelpStatus.textContent = `Couldn't start VR: ${err.message}`; xrHelp.showModal(); });
+  xrHelp.showModal();
+};
+document.getElementById('xrPromptEnter').onclick = () => vrBtn.click();
+document.getElementById('xrPromptClose').onclick = () => { promptDismissed = true; xrPrompt.hidden = true; };
+document.getElementById('xrExit').onclick = () => renderer.xr.getSession()?.end();
+navigator.xr?.addEventListener('devicechange', checkHeadset);   // headset plugged in or out
+checkHeadset();
+
+// ---------- labels inside the headset ----------
+// The page's HTML labels can't be drawn in VR, so each peak also gets a 3D panel: a dot on the
+// summit, a leader line, and a card that opens to show its note when you point at it and click.
+const vr3D = new THREE.Group();
+vr3D.visible = false;
+scene.add(vr3D);
+const LABEL_DIST = 10;                          // metres; far enough to feel like part of the scene
+const CARD_W = 2.3;                             // metres wide at that distance (about 13 degrees)
+
+function drawCard(h, open, hover) {
+  const W = 640, pad = 28, c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  const wrap = (text, font, max) => {
+    ctx.font = font;
+    const lines = []; let line = '';
+    for (const word of text.split(' ')) {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > max && line) { lines.push(line); line = word; } else line = test;
+    }
+    if (line) lines.push(line);
+    return lines;
+  };
+  const noteFont = '28px system-ui, "Segoe UI", sans-serif';
+  const note = open ? wrap(h.note, noteFont, W - pad * 2) : [];
+  const H = pad + 50 + 34 + (open ? 14 + note.length * 36 : 0) + pad - 6;
+  c.width = W; c.height = H;
+  ctx.fillStyle = hover ? 'rgba(36, 41, 21, 0.95)' : 'rgba(18, 21, 10, 0.9)';
+  ctx.strokeStyle = hover ? '#d4aa55' : '#b8923a';
+  ctx.lineWidth = hover ? 5 : 3;
+  ctx.beginPath(); ctx.roundRect(3, 3, W - 6, H - 6, 18); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f4efe6'; ctx.font = '46px Georgia, "Times New Roman", serif';
+  ctx.textBaseline = 'top';
+  ctx.fillText(h.title, pad, pad);
+  ctx.fillStyle = '#d4aa55'; ctx.font = '26px system-ui, "Segoe UI", sans-serif';
+  ctx.fillText(h.sub.toUpperCase() + (open ? '' : '   ›'), pad, pad + 56);
+  ctx.fillStyle = '#e8e0d0'; ctx.font = noteFont;
+  note.forEach((l, i) => ctx.fillText(l, pad, pad + 104 + i * 36));
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return { tex, aspect: H / W };
+}
+
+const dirOf = (yawDeg, pitchDeg) => {
+  const y = THREE.MathUtils.degToRad(yawDeg), p = THREE.MathUtils.degToRad(pitchDeg);
+  return new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p));
+};
+const vrCards = HOTSPOTS.map(h => {
+  const peak = dirOf(h.yaw, h.pitch).multiplyScalar(LABEL_DIST);
+  const looks = { closed: drawCard(h, false, false), closedHover: drawCard(h, false, true),
+                  open: drawCard(h, true, false), openHover: drawCard(h, true, true) };
+  const mat = new THREE.MeshBasicMaterial({ map: looks.closed.tex, transparent: true, depthTest: false });
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  card.renderOrder = 3;
+  // Card sits a little above the peak and always faces the viewer.
+  const anchor = dirOf(h.yaw, h.pitch + 4.5).multiplyScalar(LABEL_DIST);
+  card.position.copy(anchor);
+  card.lookAt(0, 0, 0);
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24),
+    new THREE.MeshBasicMaterial({ color: 0xd4aa55, depthTest: false }));
+  dot.position.copy(peak); dot.lookAt(0, 0, 0); dot.renderOrder = 2;
+  const leader = new THREE.Line(new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: 0xd4aa55, transparent: true, opacity: 0.8, depthTest: false }));
+  leader.renderOrder = 2;
+  vr3D.add(card, dot, leader);
+  const item = { h, card, mat, looks, leader, peak, anchor, open: false, hover: false };
+  layoutCard(item);
+  return item;
+});
+
+function layoutCard(item) {
+  const look = item.looks[(item.open ? 'open' : 'closed') + (item.hover ? 'Hover' : '')];
+  item.mat.map = look.tex; item.mat.needsUpdate = true;
+  const h = CARD_W * look.aspect;
+  item.card.scale.set(CARD_W, h, 1);
+  // Grow the card upward from its bottom edge so it doesn't cover its own peak when opened.
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(item.card.quaternion);
+  item.card.position.copy(item.anchor).addScaledVector(up, h / 2);
+  item.leader.geometry.setFromPoints([item.peak, item.anchor]);
+}
+
+// Controllers (or hands, where a pinch counts as a click): a ray to point with.
+const raycaster = new THREE.Raycaster();
+const rayGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]);
+const pointers3D = [0, 1].map(i => {
+  const ctrl = renderer.xr.getController(i);
+  const ray = new THREE.Line(rayGeom, new THREE.LineBasicMaterial({ color: 0xd4aa55, transparent: true, opacity: 0.7 }));
+  ray.scale.z = 6;
+  ctrl.add(ray);
+  ctrl.addEventListener('connected', e => { ray.visible = e.data.targetRayMode !== 'gaze'; });
+  ctrl.addEventListener('select', () => {
+    const hit = cardUnder(ctrl);
+    if (hit) { hit.open = !hit.open; layoutCard(hit); }
+    else if (video.paused) play(); else video.pause();
+  });
+  scene.add(ctrl);
+  return { ctrl, ray };
+});
+const tmpMat = new THREE.Matrix4();
+function cardUnder(ctrl) {
+  tmpMat.identity().extractRotation(ctrl.matrixWorld);
+  raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+  raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat);
+  const hits = raycaster.intersectObjects(vrCards.map(c => c.card), false);
+  return hits.length ? vrCards.find(c => c.card === hits[0].object) : null;
+}
+function updateVRPointers() {
+  if (!renderer.xr.isPresenting) return;
+  const hovered = new Set(pointers3D.map(p => cardUnder(p.ctrl)).filter(Boolean));
+  for (const c of vrCards) {
+    const hover = hovered.has(c);
+    if (hover !== c.hover) { c.hover = hover; layoutCard(c); }
+  }
+  for (const p of pointers3D) {
+    const hit = cardUnder(p.ctrl);
+    p.ray.scale.z = hit ? Math.max(0.1, raycaster.intersectObject(hit.card)[0]?.distance ?? 6) : 6;
+  }
+}
+
+// ---------- turning to look at something ----------
+let turn = null;                                // { y0, p0, y1, p1, t } while easing toward a target
+function lookAt(yawDeg, pitchDeg) {
+  const y1 = THREE.MathUtils.degToRad(-yawDeg);
+  // Take the short way round.
+  const y0 = yaw + Math.round((y1 - yaw) / (2 * Math.PI)) * 2 * Math.PI;
+  yaw = y0;
+  turn = { y0, p0: pitch, y1, p1: THREE.MathUtils.degToRad(pitchDeg), t: 0 };
+  velYaw = velPitch = 0;
+}
+canvas.addEventListener('pointerdown', () => { turn = null; });
+
+// ---------- peak labels (projected each frame) ----------
+const hotspotLayer = document.getElementById('hotspots');
+const spots = HOTSPOTS.map(h => {
+  const el = document.createElement('div');
+  el.className = 'hotspot';
+  el.innerHTML = '<div class="leader"></div><div class="dot"></div><button class="card" type="button"><b></b><span></span><small></small></button>';
+  const card = el.querySelector('.card');
+  card.querySelector('b').textContent = h.title;
+  card.querySelector('span').textContent = h.sub;
+  card.querySelector('small').textContent = h.note;
+  card.setAttribute('aria-label', `${h.title}, ${h.sub}. ${h.note} Turn to face it.`);
+  card.onclick = () => lookAt(h.yaw, h.pitch);
+  hotspotLayer.appendChild(el);
+  const y = THREE.MathUtils.degToRad(h.yaw), p = THREE.MathUtils.degToRad(h.pitch);
+  return { el, card, w: 0, h: 0,
+           dir: new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)) };
+});
+const labelsBtn = document.getElementById('labelsBtn');
+labelsBtn.onclick = () => {
+  const on = labelsBtn.getAttribute('aria-pressed') !== 'true';
+  labelsBtn.setAttribute('aria-pressed', String(on));
+  hotspotLayer.classList.toggle('off', !on);
+};
+
+const v = new THREE.Vector3(), fwd = new THREE.Vector3();
+const BASE_LIFT = 56;
+function updateHotspots() {
+  if (hotspotLayer.classList.contains('off')) return;
+  camera.getWorldDirection(fwd);
+  const placed = [], active = [];
+  for (const s of spots) {
+    v.copy(s.dir).multiplyScalar(100).project(camera);
+    const visible = v.z < 1 && Math.abs(v.x) < 1.3 && Math.abs(v.y) < 1.3;
+    s.el.style.display = visible ? '' : 'none';
+    if (!visible) continue;
+    if (!s.w) { s.w = s.card.offsetWidth; s.h = s.card.offsetHeight; }
+    // Labels far from where you're looking fade back a little.
+    s.el.classList.toggle('far', s.dir.dot(fwd) < Math.cos(THREE.MathUtils.degToRad(camera.fov * 0.45)));
+    active.push({ s, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight });
+  }
+  // Lowest first; lift any card that would overlap one already placed.
+  active.sort((a, b) => b.y - a.y);
+  for (const a of active) {
+    let lift = BASE_LIFT;
+    for (let i = 0; i < 8; i++) {
+      const r = { l: a.x - a.s.w / 2 - 6, r: a.x + a.s.w / 2 + 6, b: a.y - lift + 4, t: a.y - lift - a.s.h - 4 };
+      const hit = placed.find(p => r.l < p.r && r.r > p.l && r.t < p.b && r.b > p.t);
+      if (!hit) { placed.push(r); break; }
+      lift += r.b - hit.t;
+    }
+    a.s.el.style.transform = `translate(${a.x}px, ${a.y}px)`;
+    a.s.el.style.setProperty('--lift', lift + 'px');
+  }
+}
+
+// ---------- loop ----------
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const lookEl = document.getElementById('look');
+const clock = new THREE.Clock();
+const LIMIT = THREE.MathUtils.degToRad(89);
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (!pointers.size && (velYaw || velPitch)) {      // glide after a flick
+    yaw += velYaw * dt; pitch += velPitch * dt;
+    const decay = Math.exp(-dt * 4);
+    velYaw *= decay; velPitch *= decay;
+    if (Math.abs(velYaw) + Math.abs(velPitch) < 0.002) velYaw = velPitch = 0;
+  }
+  if (turn) {                                        // ease toward a clicked label
+    turn.t = Math.min(1, turn.t + dt / 0.9);
+    const e = turn.t < 0.5 ? 4 * turn.t ** 3 : 1 - (-2 * turn.t + 2) ** 3 / 2;
+    yaw = turn.y0 + (turn.y1 - turn.y0) * e;
+    pitch = turn.p0 + (turn.p1 - turn.p0) * e;
+    if (turn.t >= 1) turn = null;
+  }
+  pitch = THREE.MathUtils.clamp(pitch, -LIMIT, LIMIT);
+  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 12)); camera.updateProjectionMatrix(); }
+  // Signed yaw in the same convention as HOTSPOTS, so you can read a spot and paste it in.
+  const yawDeg = ((-THREE.MathUtils.radToDeg(yaw)) % 360 + 540) % 360 - 180;
+  lookEl.textContent = `Yaw ${Math.round(yawDeg)}° · Pitch ${Math.round(THREE.MathUtils.radToDeg(pitch))}°`;
+  updateControls();
+  updateHotspots();
+  updateVRPointers();
+  renderer.render(scene, camera);
+});
+
+play();
+setTimeout(hideHint, 6000);
+</script>
+</body>
+</html>
