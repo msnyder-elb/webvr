@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12150a">
+<title>President's Park, 1926–2026</title>
+<style>
+  :root {
+    --ink:#12150a; --warm:#1d2111; --paper:#f4efe6; --cream:#e8e0d0; --muted:#a09282;
+    --brass:#b8923a; --brass-light:#d4aa55; --line:#b8923a47; --focus:#fff;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --thumb: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse at 50% 40%, #262b16 0%, var(--warm) 35%, var(--ink) 80%);
+    color: var(--cream); font-family: var(--sans); line-height: 1.55;
+  }
+  canvas { display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: .15em solid var(--focus); outline-offset: .2em; }
+
+  #heading { position: absolute; top: 1.6em; left: 2em; pointer-events: none; }
+  .eyebrow { color: var(--brass-light); letter-spacing: .2em; text-transform: uppercase; font-size: .8em; }
+  h1 { font-family: var(--serif); color: var(--paper); font-size: 2.2em; font-weight: 400; line-height: 1.1; }
+  h1 em { color: var(--brass-light); }
+
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
+             font-family: var(--serif); font-size: 1.2em; letter-spacing: .05em; pointer-events: none; }
+
+  #ui {
+    position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(780px, 94vw);
+    background: rgba(29, 33, 17, .86); backdrop-filter: blur(6px);
+    border: .0625em solid var(--line); border-radius: .8em; padding: 1.1em 1.6em 1.2em;
+    box-shadow: 0 10px 40px rgba(0,0,0,.45);
+  }
+  .head { display: flex; align-items: baseline; gap: .8em; flex-wrap: wrap; }
+  #year { font-family: var(--serif); color: var(--paper); font-size: 2.4em; line-height: 1; font-variant-numeric: tabular-nums; min-width: 2.6em; }
+  #title { font-family: var(--serif); font-style: italic; color: var(--brass-light); font-size: 1.2em; }
+  #play {
+    margin-left: auto; border: .0625em solid var(--brass); color: var(--brass-light); background: none;
+    border-radius: 2em; padding: .25em 1em; font-size: .85em; letter-spacing: .04em;
+  }
+  #play:hover { background: #b8923a26; }
+  #play[aria-pressed=true] { background: var(--brass); color: var(--ink); }
+  #vr {
+    border: .0625em solid var(--brass); color: var(--brass-light); background: none;
+    border-radius: 2em; padding: .25em 1em; font-size: .85em; letter-spacing: .04em;
+  }
+  #vr:hover { background: #b8923a26; }
+  #vr.ready { background: var(--brass); color: var(--ink); }
+  #vr.unavailable { border-color: #b8923a66; color: var(--muted); }
+
+  /* Headset prompt, help and in-headset screen */
+  .primary {
+    border: .0625em solid var(--brass); background: var(--brass); color: var(--ink);
+    border-radius: 2em; padding: .35em 1.2em; font-size: .9em;
+  }
+  .primary:hover { background: var(--brass-light); }
+  #xrPrompt {
+    position: absolute; top: 1.4em; right: 1.6em; display: flex; align-items: center; gap: 1em;
+    background: rgba(18, 21, 10, .92); border: .0625em solid var(--brass); border-radius: .7em;
+    padding: .7em .8em .7em 1.1em; box-shadow: 0 8px 30px rgba(0,0,0,.5); max-width: min(30em, 92vw);
+    animation: drop .5s ease-out;
+  }
+  #xrPrompt[hidden] { display: none; }
+  #xrPrompt b { display: block; font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.1em; }
+  #xrPrompt span { display: block; font-size: .82em; color: var(--cream); }
+  #xrPrompt .close { background: none; border: 0; color: var(--muted); font-size: 1.3em; line-height: 1; padding: 0 .2em; }
+  @keyframes drop { from { transform: translateY(-12px); opacity: 0; } }
+  #xrHelp {
+    max-width: min(34em, 92vw); background: var(--warm); color: var(--cream);
+    border: .0625em solid var(--brass); border-radius: .8em; padding: 1.4em 1.6em;
+  }
+  #xrHelp::backdrop { background: rgba(10, 12, 6, .7); }
+  #xrHelp h2 { font-family: var(--serif); font-weight: 400; color: var(--paper); font-size: 1.4em; margin-bottom: .3em; }
+  #xrHelp ol { margin: .7em 0; padding-left: 1.3em; font-size: .9em; }
+  #xrHelp li { margin: .35em 0; }
+  #xrHelp b { color: var(--paper); font-weight: 600; }
+  #xrHelp .small, #xrHelpStatus { font-size: .82em; color: var(--muted); }
+  #xrHelp form { text-align: right; margin-top: .8em; }
+  #xrOverlay {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center; z-index: 5;
+    background: radial-gradient(ellipse at 50% 40%, #262b16 0%, var(--warm) 40%, var(--ink) 85%);
+  }
+  #xrOverlay[hidden] { display: none; }
+  #xrOverlay p { max-width: 28em; margin: .5em auto 1.2em; font-family: var(--serif); color: var(--paper); font-size: 1.2em; }
+  .layers { display: flex; gap: .4em; flex-wrap: wrap; align-items: center; font-size: .75em; color: var(--muted); }
+  .layers button {
+    border: .0625em solid var(--brass); color: var(--brass-light); background: none;
+    border-radius: 2em; padding: .15em .8em;
+  }
+  .layers button:hover { background: #b8923a26; }
+  .layers button[aria-pressed=true] { background: #b8923a40; color: var(--paper); }
+  .layers button[aria-pressed=false] { border-color: #b8923a66; color: var(--muted); }
+
+  #changes { list-style: none; padding: 0; margin: .7em 0 1em; font-size: .88em; min-height: 5.4em; }
+  #changes li { display: flex; gap: .7em; padding: .08em 0; color: var(--muted); transition: color .3s; }
+  #changes li .when { flex: 0 0 5.2em; color: inherit; font-variant-numeric: tabular-nums; }
+  #changes li.done { color: var(--cream); }
+  #changes li.done .when { color: var(--brass); }
+  #changes li.latest { color: var(--paper); }
+  #changes li.latest .when { color: var(--brass-light); }
+  #changes li.state::before { content: "·"; color: var(--brass); margin-right: .2em; }
+
+  /* Draggable scrubber: press anywhere on it, then drag */
+  .scrubber {
+    position: relative; height: 62px; margin: 0 12px; cursor: pointer;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .scrubber:focus-visible { outline: none; }
+  .scrubber:focus-visible .handle { outline: .15em solid var(--focus); outline-offset: .25em; }
+  .rail, .fill { position: absolute; left: 0; top: 34px; height: 4px; margin-top: -2px; border-radius: 2px; }
+  .rail { right: 0; background: #b8923a33; }
+  .fill { width: var(--pct, 100%); background: linear-gradient(to right, #b8923a99, var(--brass)); }
+  .ticks, .eras { position: absolute; left: 0; right: 0; pointer-events: none; }
+  .ticks { top: 34px; }
+  .tick {
+    position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+    transform: rotate(45deg); background: var(--ink); border: 1px solid var(--brass);
+  }
+  .tick.done { background: var(--brass-light); border-color: var(--brass-light); }
+  .handle {
+    position: absolute; top: 34px; left: var(--pct, 100%); width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border-radius: 50%; background: var(--brass-light); border: 3px solid var(--ink);
+    box-shadow: 0 0 0 1px var(--brass), 0 2px 8px rgba(0,0,0,.5); cursor: grab;
+    transition: transform .15s;
+  }
+  .scrubber:hover .handle { transform: scale(1.1); }
+  .scrubber.dragging .handle { transform: scale(1.25); cursor: grabbing; }
+  .scrubber.dragging { cursor: grabbing; }
+  .bubble {
+    position: absolute; top: 0; left: var(--pct, 100%); transform: translateX(-50%);
+    background: var(--brass); color: var(--ink); font-family: var(--serif); font-size: .85em;
+    padding: .05em .55em; border-radius: .35em; font-variant-numeric: tabular-nums;
+    opacity: 0; transition: opacity .15s; pointer-events: none; white-space: nowrap;
+  }
+  .bubble::after {
+    content: ""; position: absolute; left: 50%; bottom: -4px; margin-left: -4px;
+    border: 4px solid transparent; border-bottom: 0; border-top-color: var(--brass);
+  }
+  .scrubber:hover .bubble, .scrubber.dragging .bubble, .scrubber:focus-visible .bubble { opacity: 1; }
+  .eras { top: 46px; height: 14px; font-size: .7em; color: var(--muted); letter-spacing: .06em; }
+  .eras span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .eras span.on { color: var(--brass-light); }
+  .eras span:first-child { transform: none; }
+  .eras span:last-child { transform: translateX(-100%); }
+
+  /* Callouts anchored to the changed features in 3D */
+  #callouts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .callout { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .35s; will-change: transform; }
+  .callout.show { opacity: 1; }
+  .callout .dot {
+    position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--brass-light); box-shadow: 0 0 0 3px #d4aa5540;
+  }
+  .callout .leader { position: absolute; left: -.5px; bottom: 0; width: 1px; background: linear-gradient(to top, var(--brass-light), #b8923a88); }
+  .callout .card {
+    position: absolute; bottom: 0; left: 0; transform: translateX(-50%);
+    width: max-content; max-width: 15em; padding: .4em .7em .45em;
+    background: rgba(18, 21, 10, .92); border: .0625em solid var(--brass); border-radius: .45em;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5); font-size: .78em; line-height: 1.35;
+    transition: transform .35s;
+  }
+  .callout:not(.show) .card { transform: translateX(-50%) translateY(6px); }
+  .callout .card b { display: block; color: var(--brass-light); font-family: var(--serif); font-weight: 400; font-size: 1.1em; }
+  .callout .card span { color: var(--cream); }
+
+  @media (max-width: 48em) {
+    .callout .card { max-width: 11em; font-size: .72em; }
+    #heading { top: 1em; left: 1em; } h1 { font-size: 1.6em; }
+    #ui { padding: .9em 1em 1em; } #year { font-size: 1.9em; }
+    #changes li .when { flex-basis: 4.4em; }
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                 "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header id="heading">
+  <div class="eyebrow">A century of change</div>
+  <h1>President's Park, <em>1926–2026</em></h1>
+</header>
+<div id="callouts" aria-hidden="true"></div>
+<div id="loading">Loading model…</div>
+
+<div id="ui">
+  <div class="head">
+    <span id="year">1926</span><span id="title"></span>
+    <div class="layers" role="group" aria-label="Show layers">
+      <span>Show</span>
+      <button type="button" data-layer="traffic" aria-pressed="true">Traffic</button>
+      <button type="button" data-layer="marineOne" aria-pressed="true">Marine One</button>
+      <button type="button" data-layer="ufc" aria-pressed="true">UFC event</button>
+    </div>
+    <button id="play" type="button" aria-pressed="false">Play</button>
+    <button id="vr" type="button">VR</button>
+  </div>
+  <ul id="changes"></ul>
+  <div class="scrubber" id="scrubber" role="slider" tabindex="0" aria-label="Year"
+       aria-valuemin="1926" aria-valuemax="2026" aria-valuenow="2026">
+    <div class="rail"></div>
+    <div class="fill"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="handle"></div>
+    <div class="bubble" id="bubble">2026</div>
+    <div class="eras" id="eras"></div>
+  </div>
+</div>
+
+<!-- Shown when a headset is ready: browsers only allow entering VR from a click -->
+<div id="xrPrompt" role="region" aria-label="Headset ready" hidden>
+  <div><b>Headset ready</b><span>Put on your Meta Quest and explore President's Park in 3D.</span></div>
+  <button id="xrPromptEnter" type="button" class="primary">Enter VR</button>
+  <button id="xrPromptClose" type="button" class="close" aria-label="Dismiss">×</button>
+</div>
+
+<!-- Setup help when no headset is found -->
+<dialog id="xrHelp" aria-labelledby="xrHelpTitle">
+  <h2 id="xrHelpTitle">Explore in a Meta Quest headset</h2>
+  <p id="xrHelpStatus"></p>
+  <ol>
+    <li>Use <b>Chrome</b> or <b>Edge</b> on this PC, or open this page in the <b>Meta Quest Browser</b> inside the headset.</li>
+    <li>On a PC: in the <b>Meta Horizon Link</b> app → <b>Settings → General</b>, under <b>OpenXR Runtime</b>, click <b>Set Meta Horizon Link as active</b>, then connect the headset with Link or Air Link.</li>
+    <li>Open this page from <b>https</b> (for example GitHub Pages) or <b>localhost</b>. WebXR is blocked on plain http addresses.</li>
+    <li>Reload. A <b>Headset ready</b> banner appears with an <b>Enter VR</b> button.</li>
+  </ol>
+  <p class="small"><b>Controls:</b> left stick moves where you look · right stick turns (left/right) and flies (up/down) ·
+     A or X switches tabletop and life-size · B or Y plays the timeline · point at the panel and hold the trigger to scrub the years.</p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<!-- Covers the desktop view while the scene is in the headset -->
+<div id="xrOverlay" hidden>
+  <div>
+    <div class="eyebrow">Exploring in your headset</div>
+    <p>Left stick moves, right stick turns and flies. A or X switches tabletop and life-size; B or Y plays the century.</p>
+    <button id="xrExit" type="button" class="primary">Exit VR</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+// The scale runs to mid-2026 so the June 2026 UFC event has room; the year shown is the whole year.
+const MIN = 1926, MAX = 2026.5;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Optional layers (eras.json "optionalNodes") that the Show buttons turn on and off.
+const layersOn = { traffic: true, marineOne: true, ufc: true };
+
+// Each feature in the model gets its own appear (in) / disappear (out) window, in fractional years.
+// Buildings rise from their base; `flat` features (roads, lawns, vehicles) only fade.
+const FEATURES = [
+  { name: 'Residence_Roof_pre1927',          out: [1926.15, 1927] },
+  { name: 'Residence_ThirdFloor_1927',       in:  [1926.15, 1927] },
+  { name: 'HayAdams_Houses',                 out: [1927.15, 1928] },
+  { name: 'HayAdams_Hotel_1928',             in:  [1927.15, 1928] },
+  { name: 'WestWing_1909',                   out: [1933.2, 1934] },
+  { name: 'WestWing_1934',                   in:  [1933.2, 1934] },
+  { name: 'EastTerrace_1902',                out: [1941.2, 1942] },
+  { name: 'EastWing_1942',                   in:  [1941.2, 1942], out: [2025.55, 2025.8] },
+  { name: 'TrumanBalcony_1948',              in:  [1947.2, 1948] },
+  { name: 'Security_1950s_GuardBooths',      in:  [1950.2, 1951], out: [2000.2, 2001] },
+  { name: 'MarineOne_LandingZone',           in:  [1956.2, 1957], flat: true },
+  { name: 'MarineOne_Helicopter',            in:  [1956.2, 1957], flat: true, layer: 'marineOne' },
+  { name: 'Lafayette_OldBlocks',             out: [1966.5, 1968] },
+  { name: 'Lafayette_FederalBuildings_1968', in:  [1966.5, 1968] },
+  { name: 'EastExecAve_Road',                out: [1985.2, 1986], flat: true },
+  { name: 'EastExecAve_Closed_1986',         in:  [1985.2, 1986], flat: true },
+  { name: 'PennAve_Road_Streetcar',          out: [1994.2, 1995], flat: true },
+  { name: 'PennAve_Plaza_2004',              in:  [1994.2, 1995], flat: true },
+  { name: 'Security_2000s_Barriers',         in:  [2000.2, 2001], out: [2021.2, 2022] },
+  { name: 'Fence_Original',                  out: [2020.2, 2021] },
+  { name: 'Fence_AntiClimb_2021',            in:  [2020.2, 2021] },
+  { name: 'Security_2020s_Bollards',         in:  [2021.2, 2022] },
+  { name: 'RoseGarden',                      out: [2024.7, 2025.3], flat: true },
+  { name: 'RoseGarden_Patio_2025',           in:  [2024.7, 2025.3], flat: true },
+  { name: 'Flagpoles_2025',                  in:  [2025.0, 2025.45] },
+  { name: 'Ballroom_Construction_2026',      in:  [2025.8, 2026.1] },
+  { name: 'UFC_WhiteHouse_2026',             in:  [2026.2, 2026.45], layer: 'ufc' },
+  { name: 'UFC_FanFest_Ellipse_2026',        in:  [2026.2, 2026.45], layer: 'ufc' },
+  // Era traffic: each era's vehicles hand over to the next.
+  { name: 'Traffic_1920s',                   out: [1945, 1946], flat: true, layer: 'traffic' },
+  { name: 'Traffic_1950s',                   in:  [1945, 1946], out: [1994.2, 1995], flat: true, layer: 'traffic' },
+  { name: 'Traffic_2000s',                   in:  [1994.2, 1995], out: [2020.2, 2021], flat: true, layer: 'traffic' },
+  { name: 'Traffic_2020s_Motorcade',         in:  [2020.2, 2021], flat: true, layer: 'traffic' },
+];
+
+// `at` is the model part a callout points to; `label` is the short callout text;
+// `until` keeps a callout up through a multi-year change. `anchor: 'facing'` pins the callout to
+// the part of a spread-out feature (fences, barriers) that faces the camera, not its centre.
+const EVENTS = [
+  { y: 1927,   when: '1927',       at: 'Residence_ThirdFloor_1927',       label: 'Third floor added',
+    text: 'Full third floor added to the Residence' },
+  { y: 1928,   when: '1928',       at: 'HayAdams_Hotel_1928',             label: 'Hay-Adams Hotel opens',
+    text: 'Hay-Adams Hotel replaces the Hay and Adams houses' },
+  { y: 1934,   when: '1934',       at: 'WestWing_1934',                   label: 'West Wing enlarged; Oval Office moves',
+    text: 'West Wing enlarged; Oval Office moved to the southeast corner' },
+  { y: 1942,   when: '1942',       at: 'EastWing_1942',                   label: 'East Wing built',
+    text: 'East Wing built' },
+  { y: 1948,   when: '1948',       at: 'TrumanBalcony_1948',              label: 'Truman Balcony added',
+    text: 'Truman Balcony added to the South Portico' },
+  { y: 1949,   when: '1949–52',    at: 'Residence_Core', until: 1952,     label: 'Residence gutted and rebuilt',
+    text: 'Residence gutted and rebuilt inside its original walls' },
+  { y: 1951,   when: '1950s',      at: 'Security_1950s_GuardBooths', anchor: 'facing', label: 'Sentry booths at the gates',
+    text: 'Sentry booths appear at the gates' },
+  { y: 1957,   when: '1957',       at: 'MarineOne_LandingZone',           label: 'Presidential helicopter lands on the South Lawn',
+    text: 'Presidential helicopter flights from the South Lawn begin', layer: 'marineOne' },
+  { y: 1968,   when: 'Late 1960s', at: 'Lafayette_FederalBuildings_1968', label: 'Federal buildings behind Lafayette Square',
+    text: 'New Executive Office Building and Court of Claims behind Lafayette Square' },
+  { y: 1986,   when: '1986',       at: 'EastExecAve_Closed_1986',         label: 'East Executive Ave closed',
+    text: 'East Executive Avenue closed to traffic' },
+  { y: 1995,   when: '1995',       at: 'PennAve_Plaza_2004',              label: 'Pennsylvania Ave closed to vehicles',
+    text: 'Pennsylvania Avenue closed to vehicles; 2004 pedestrian plaza behind bollards' },
+  { y: 2001,   when: '2001',       at: 'Security_2000s_Barriers', anchor: 'facing', label: 'E Street closed; Jersey barriers',
+    text: 'E Street closed with Jersey barriers and checkpoints' },
+  { y: 2021,   when: '2021',       at: 'Fence_AntiClimb_2021', anchor: 'facing', label: '13-foot anti-climb fence',
+    text: '13-foot anti-climb perimeter fence' },
+  { y: 2022,   when: '2020s',      at: 'Security_2020s_Bollards', anchor: 'facing', label: 'Permanent bollards and vehicle gates',
+    text: 'Permanent bollards and vehicle gates replace Jersey barriers' },
+  { y: 2025.3, when: '2025',       at: 'RoseGarden_Patio_2025',           label: 'Rose Garden paved as a patio',
+    text: 'Rose Garden lawn paved as a patio with umbrellas' },
+  { y: 2025.45, when: '2025',      at: 'Flagpoles_2025', anchor: 'facing', label: '88-foot flagpoles',
+    text: '88-foot flagpoles on the North and South Lawns' },
+  { y: 2025.8, when: 'Oct 2025',   at: 'Ballroom_Construction_2026',      label: 'East Wing demolished; ballroom under way',
+    text: 'East Wing demolished; ballroom under construction' },
+  { y: 2026.45, when: 'June 2026', at: 'UFC_WhiteHouse_2026',             label: 'UFC event on the South Lawn',
+    text: 'UFC event on the South Lawn, fan fest on the Ellipse', layer: 'ufc' },
+];
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000000, 0);           // let the dark CSS gradient show through
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 5000);
+camera.position.set(-260, 230, 420);           // southwest of the White House, looking north
+// `world` holds the model and sun so VR can shrink it to a tabletop; `rig` carries the viewer
+// (camera and controllers) so the thumbsticks can move them. Both stay at identity on the desktop.
+const world = new THREE.Group();
+scene.add(world);
+const rig = new THREE.Group();
+scene.add(rig);
+rig.add(camera);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 20);
+controls.maxPolarAngle = Math.PI / 2.1;
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x3a3826, 1.5));
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.4);
+sun.position.set(-300, 400, 250);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -500, right: 500, top: 700, bottom: -700, far: 2000 });
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.bias = -0.0005;
+world.add(sun, sun.target);
+
+// ---------- load ----------
+const meta = await (await fetch('eras.json')).json();
+// whitehouse_area.glb is Draco-compressed. ?file=other.glb loads a different model placed in this folder.
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const file = new URLSearchParams(location.search).get('file') || 'whitehouse_area.glb';
+const gltf = await new GLTFLoader().setDRACOLoader(draco).loadAsync(file);
+document.getElementById('loading').remove();
+gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+world.add(gltf.scene);
+gltf.scene.updateMatrixWorld(true);
+
+// Unity exports each era as a full copy. Keep one instance of each distinct feature,
+// wrap it in a pivot at its base so it can "rise", and hide the era groups.
+const timeline = new THREE.Group();
+world.add(timeline);
+// three.js renames duplicate nodes on load ("PennAve_Road" -> "PennAve_Road_1"), so read the
+// original name from the GLB itself.
+const jsonNodes = gltf.parser.json.nodes;
+const originalName = obj => {
+  const a = gltf.parser.associations.get(obj);
+  return a && a.nodes !== undefined ? jsonNodes[a.nodes].name : obj.name;
+};
+const items = [];
+const seen = new Set();
+const dropped = [];
+for (const era of meta.eras) {
+  const group = gltf.scene.getObjectByName(era.node);
+  for (const child of [...group.children]) {
+    const name = originalName(child);
+    if (seen.has(name)) { dropped.push(child); continue; }
+    seen.add(name);
+    const def = FEATURES.find(f => f.name === name) || { name };
+    const box = new THREE.Box3().setFromObject(child);
+    const pivot = new THREE.Group();
+    pivot.position.set(0, box.min.y, 0);
+    timeline.add(pivot);
+    pivot.attach(child);
+    const mats = [];
+    child.traverse(o => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
+      mats.push(...[].concat(o.material));
+    });
+    items.push({ def, pivot, mats });
+  }
+}
+// Remove the per-era copies entirely so nothing from them can render.
+dropped.forEach(o => o.removeFromParent());
+meta.eras.forEach(e => gltf.scene.getObjectByName(e.node)?.removeFromParent());
+const missing = FEATURES.filter(f => !seen.has(f.name)).map(f => f.name);
+if (missing.length) console.warn('Features not found in model:', missing);
+
+// ---------- callouts ----------
+// Anchor each callout to the top centre of its part (or a named edge), in world space.
+const partByName = new Map();
+gltf.scene.traverse(o => { const n = originalName(o); if (n && !partByName.has(n)) partByName.set(n, o); });
+items.forEach(it => partByName.set(it.def.name, it.pivot.children[0]));
+const calloutLayer = document.getElementById('callouts');
+const LINGER_MS = 2600;                          // keep a callout up this long after its change passes
+const callouts = EVENTS.map(ev => {
+  const part = partByName.get(ev.at);
+  if (!part) { console.warn('Callout target not found:', ev.at); return null; }
+  const box = new THREE.Box3().setFromObject(part);
+  const anchor = ev.anchor === 'facing' ? facingPoint(part, box)
+    : (() => { const c = box.getCenter(new THREE.Vector3()); return new THREE.Vector3(c.x, box.max.y, c.z); })();
+  const feature = FEATURES.find(f => f.name === ev.at);
+  const start = ev.from ?? feature?.in?.[0] ?? ev.y - 0.9;
+  const el = document.createElement('div');
+  el.className = 'callout';
+  el.innerHTML = `<div class="leader"></div><div class="dot"></div><div class="card"><b>${ev.when}</b><span>${ev.label}</span></div>`;
+  calloutLayer.appendChild(el);
+  return { ev, anchor, start, el, leader: el.querySelector('.leader'), card: el.querySelector('.card'),
+           shownUntil: 0, on: false, w: 0, h: 0 };
+}).filter(Boolean);
+
+// For spread-out parts (a perimeter fence, scattered booths), the bounding-box centre is empty
+// space. Pick the real vertex nearest the side facing the default camera, at the local top.
+function facingPoint(part, box) {
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const dir = new THREE.Vector2(camera.position.x - c.x, camera.position.z - c.z).normalize();
+  const reach = 0.45 * Math.max(size.x, size.z);
+  const goal = new THREE.Vector2(c.x + dir.x * reach, c.z + dir.y * reach);
+  const p = new THREE.Vector3();
+  const verts = [];
+  part.traverse(o => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position;
+    const stride = Math.max(1, Math.floor(pos.count / 20000));   // sample very dense meshes
+    for (let i = 0; i < pos.count; i += stride) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      verts.push(p.x, p.y, p.z);
+    }
+  });
+  if (!verts.length) return new THREE.Vector3(c.x, box.max.y, c.z);
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < verts.length; i += 3) {
+    const d = (verts[i] - goal.x) ** 2 + (verts[i + 2] - goal.y) ** 2;
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  const bx = verts[best], bz = verts[best + 2];
+  let top = verts[best + 1];
+  for (let i = 0; i < verts.length; i += 3) {
+    if ((verts[i] - bx) ** 2 + (verts[i + 2] - bz) ** 2 < 16) top = Math.max(top, verts[i + 1]);
+  }
+  return new THREE.Vector3(bx, top, bz);
+}
+
+const BASE_LIFT = 46;                            // px from anchor point to the bottom of the card
+const v = new THREE.Vector3();
+function updateCallouts(y, now) {
+  const W = innerWidth, H = innerHeight;
+  const placed = [];
+  const active = [];
+  for (const c of callouts) {
+    const { ev } = c;
+    const start = c.start, end = (ev.until ?? ev.y) + 3;
+    if (y >= start && y <= end) c.shownUntil = now + LINGER_MS;
+    // Scrubbing back before the change hides it at once; so does turning its layer off.
+    const want = y >= start && now < c.shownUntil && (!ev.layer || layersOn[ev.layer]);
+    c.want = want;                                       // the VR labels follow the same rule
+    v.copy(c.anchor).project(camera);
+    const onScreen = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    const show = want && onScreen;
+    if (show !== c.on) { c.on = show; c.el.classList.toggle('show', show); }
+    if (!show && !c.el.classList.contains('show')) continue;
+    if (!c.w) { c.w = c.card.offsetWidth; c.h = c.card.offsetHeight; }
+    active.push({ c, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H });
+  }
+  // Nearest-to-camera first; lift later cards above any card they would overlap.
+  active.sort((a, b) => b.y - a.y);
+  for (const a of active) {
+    let lift = BASE_LIFT;
+    for (let guard = 0; guard < 8; guard++) {
+      const r = { l: a.x - a.c.w / 2 - 6, r: a.x + a.c.w / 2 + 6, b: a.y - lift + 4, t: a.y - lift - a.c.h - 4 };
+      const hit = placed.find(p => r.l < p.r && r.r > p.l && r.t < p.b && r.b > p.t);
+      if (!hit) { placed.push(r); break; }
+      lift += r.b - hit.t;
+    }
+    a.c.el.style.transform = `translate(${a.x}px, ${a.y}px)`;
+    a.c.leader.style.height = lift + 'px';
+    a.c.card.style.bottom = lift + 'px';
+  }
+}
+
+// ---------- timeline mapping ----------
+const ease = t => t * t * (3 - 2 * t);
+const ramp = (y, [a, b]) => y <= a ? 0 : y >= b ? 1 : ease((y - a) / (b - a));
+function presence(def, y) {
+  let p = def.in ? ramp(y, def.in) : 1;
+  if (def.out) p *= 1 - ramp(y, def.out);
+  if (def.layer && !layersOn[def.layer]) p = 0;
+  return p;
+}
+
+function applyScene(y) {
+  for (const { def, pivot, mats } of items) {
+    const p = presence(def, y);
+    pivot.visible = p > 0.002;
+    if (!pivot.visible) continue;
+    pivot.scale.y = def.flat ? 1 : Math.max(0.02, 0.15 + 0.85 * p);
+    const fading = p < 0.999;
+    for (const m of mats) {
+      m.transparent = fading;
+      m.opacity = p;
+      m.depthWrite = !fading || p > 0.5;
+    }
+  }
+}
+
+// ---------- UI ----------
+const scrubber = document.getElementById('scrubber');
+const bubble = document.getElementById('bubble');
+const yearEl = document.getElementById('year');
+const titleEl = document.getElementById('title');
+const listEl = document.getElementById('changes');
+const playBtn = document.getElementById('play');
+const pct = y => ((y - MIN) / (MAX - MIN)) * 100;
+const eraIndexFor = y => { const i = meta.eras.findIndex(e => y <= e.year); return i < 0 ? meta.eras.length - 1 : i; };
+
+const ticks = document.getElementById('ticks');
+const tickEls = EVENTS.map(ev => {
+  const t = document.createElement('div');
+  t.className = 'tick';
+  t.style.left = pct(ev.y) + '%';
+  ticks.appendChild(t);
+  return t;
+});
+const erasEl = document.getElementById('eras');
+const eraLabels = meta.eras.map(e => {
+  const s = document.createElement('span');
+  s.textContent = e.year;
+  s.style.left = pct(e.year) + '%';
+  erasEl.appendChild(s);
+  return s;
+});
+
+let lastKey = '';
+function renderUI(y) {
+  const shown = Math.floor(y + 0.001);
+  const i = eraIndexFor(shown);
+  const era = meta.eras[i];
+  const last = i === meta.eras.length - 1;
+  yearEl.textContent = shown;
+  titleEl.textContent = era.title;
+  scrubber.setAttribute('aria-valuetext', `${shown}, ${era.title}`);
+  const layerOk = e => !e.layer || layersOn[e.layer];
+  tickEls.forEach((t, k) => {
+    t.classList.toggle('done', EVENTS[k].y <= y + 0.001);
+    t.hidden = !layerOk(EVENTS[k]);
+  });
+  eraLabels.forEach((s, k) => s.classList.toggle('on', k === i));
+
+  const prevYear = i > 0 ? meta.eras[i - 1].year : -Infinity;
+  const evs = EVENTS.filter(e => layerOk(e) && e.y > prevYear && (last || e.y <= era.year));
+  const done = evs.filter(e => e.y <= y + 0.001);
+  const key = `${i}|${done.length}|${evs.length}`;
+  if (key === lastKey) return;
+  lastKey = key;
+  if (!evs.length) {
+    listEl.innerHTML = era.changes.map(c => `<li class="state done">${c}</li>`).join('');
+    return;
+  }
+  listEl.innerHTML = evs.map(e => {
+    const cls = e.y <= y + 0.001 ? (e === done[done.length - 1] ? 'done latest' : 'done') : '';
+    return `<li class="${cls}"><span class="when">${e.when}</span><span>${e.text}</span></li>`;
+  }).join('');
+}
+
+// The handle follows the pointer exactly; the scene eases after it, so jumps play through
+// every year in between.
+let target = MAX, current = MAX, dragging = false;
+function setTarget(y) {
+  target = Math.min(MAX, Math.max(MIN, y));
+  scrubber.style.setProperty('--pct', pct(target) + '%');
+  bubble.textContent = Math.floor(target + 0.001);
+  scrubber.setAttribute('aria-valuenow', Math.floor(target + 0.001));
+}
+const yearAtPointer = e => {
+  const r = scrubber.getBoundingClientRect();
+  return MIN + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (MAX - MIN);
+};
+scrubber.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  stopPlay();
+  dragging = true;
+  scrubber.classList.add('dragging');
+  scrubber.setPointerCapture(e.pointerId);
+  scrubber.focus({ preventScroll: true });
+  setTarget(yearAtPointer(e));
+});
+scrubber.addEventListener('pointermove', e => { if (dragging) setTarget(yearAtPointer(e)); });
+const endDrag = () => { dragging = false; scrubber.classList.remove('dragging'); };
+scrubber.addEventListener('pointerup', endDrag);
+scrubber.addEventListener('pointercancel', endDrag);
+scrubber.addEventListener('lostpointercapture', endDrag);
+setTarget(MAX);
+scrubber.addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+  if (step) { e.preventDefault(); stopPlay(); setTarget(Math.floor(target + 0.001) + step); }
+  else if (e.key === 'Home') { e.preventDefault(); stopPlay(); setTarget(MIN); }
+  else if (e.key === 'End') { e.preventDefault(); stopPlay(); setTarget(MAX); }
+});
+
+let playing = false;
+const PLAY_RATE = 5;                                  // years per second
+function stopPlay() { playing = false; playBtn.setAttribute('aria-pressed', 'false'); playBtn.textContent = 'Play'; }
+playBtn.onclick = () => {
+  if (playing) return stopPlay();
+  if (target >= MAX - 0.01) { setTarget(MIN); current = MIN; }
+  playing = true; playBtn.setAttribute('aria-pressed', 'true'); playBtn.textContent = 'Pause';
+};
+
+document.querySelectorAll('[data-layer]').forEach(btn => btn.addEventListener('click', () => {
+  const key = btn.dataset.layer;
+  layersOn[key] = !layersOn[key];
+  btn.setAttribute('aria-pressed', String(layersOn[key]));
+  applyScene(current);
+  lastKey = '';
+  renderUI(current);
+}));
+
+applyScene(current); renderUI(current);
+
+// =====================================================================================
+// VR headset (WebXR: Meta Horizon Link on a PC, or the Meta Quest Browser)
+// =====================================================================================
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');   // origin on the floor under the viewer
+
+const vrBtn = document.getElementById('vr');
+const xrPrompt = document.getElementById('xrPrompt');
+const xrHelp = document.getElementById('xrHelp');
+const xrHelpStatus = document.getElementById('xrHelpStatus');
+const xrOverlay = document.getElementById('xrOverlay');
+let xrReady = false, promptDismissed = false;
+
+async function checkHeadset() {
+  if (!window.isSecureContext) {
+    xrReady = false;
+    xrHelpStatus.textContent = 'This page is on a plain http address, so the browser blocks VR. Open it from https or localhost.';
+  } else if (!navigator.xr) {
+    xrReady = false;
+    xrHelpStatus.textContent = 'This browser has no WebXR support. Use Chrome, Edge or the Meta Quest Browser.';
+  } else {
+    try { xrReady = await navigator.xr.isSessionSupported('immersive-vr'); } catch { xrReady = false; }
+    xrHelpStatus.textContent = xrReady ? 'A headset is connected and ready.'
+      : 'No headset found. Check the steps below, then reload this page.';
+  }
+  vrBtn.textContent = renderer.xr.isPresenting ? 'Exit VR' : xrReady ? 'Enter VR' : 'VR setup';
+  vrBtn.classList.toggle('ready', xrReady && !renderer.xr.isPresenting);
+  vrBtn.classList.toggle('unavailable', !xrReady);
+  xrPrompt.hidden = !xrReady || promptDismissed || renderer.xr.isPresenting;
+}
+vrBtn.onclick = () => {
+  if (renderer.xr.isPresenting) return renderer.xr.getSession().end();
+  if (xrReady) return enterVR().catch(err => { xrHelpStatus.textContent = `Couldn't start VR: ${err.message}`; xrHelp.showModal(); });
+  xrHelp.showModal();
+};
+document.getElementById('xrPromptEnter').onclick = () => vrBtn.click();
+document.getElementById('xrPromptClose').onclick = () => { promptDismissed = true; xrPrompt.hidden = true; };
+document.getElementById('xrExit').onclick = () => renderer.xr.getSession()?.end();
+navigator.xr?.addEventListener('devicechange', checkHeadset);
+checkHeadset();
+
+// ---------- two ways to see it: a tabletop model, or life-size on the South Lawn ----------
+const modelBox = new THREE.Box3().setFromObject(gltf.scene);
+const modelCenter = modelBox.getCenter(new THREE.Vector3());
+const modelSize = modelBox.getSize(new THREE.Vector3());
+const TABLE_SCALE = 3 / Math.max(modelSize.x, modelSize.z);   // whole park about 3 m across
+const SHADOW = { left: -500, right: 500, top: 700, bottom: -700, near: 0.5, far: 2000 };
+let vrMode = null;                                  // 'table' | 'life' | null (desktop)
+
+function setVRMode(mode) {
+  vrMode = mode;
+  rig.position.set(0, 0, 0);
+  rig.rotation.set(0, 0, 0);
+  if (mode === 'table') {
+    // Park on a table just in front of you, south side nearest, at about waist height.
+    world.scale.setScalar(TABLE_SCALE);
+    world.position.set(-modelCenter.x * TABLE_SCALE, 0.8, -modelCenter.z * TABLE_SCALE - 2.4);
+  } else if (mode === 'life') {
+    // Standing on the South Lawn at real scale, facing north toward the South Portico.
+    world.scale.setScalar(1);
+    world.position.set(0, 0, -170);
+  } else {
+    world.scale.setScalar(1);
+    world.position.set(0, 0, 0);
+  }
+  // Light and shadow distances live in world units, so they shrink with the model.
+  const s = world.scale.x;
+  Object.keys(SHADOW).forEach(k => { sun.shadow.camera[k] = SHADOW[k] * s; });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.0005;
+  sky.visible = mode !== null;
+  panelDirty = true;
+}
+
+// A soft dark sky around the viewer in VR (the desktop uses the page's CSS background).
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(900, 32, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec3 vP;
+      void main(){ float h = clamp(normalize(vP).y, -1.0, 1.0);
+        vec3 horizon = vec3(0.235, 0.27, 0.16), zenith = vec3(0.07, 0.083, 0.04), ground = vec3(0.05, 0.06, 0.03);
+        vec3 c = h > 0.0 ? mix(horizon, zenith, pow(h, 0.6)) : mix(horizon, ground, pow(-h, 0.5));
+        gl_FragColor = vec4(c, 1.0); }`,
+  })
+);
+sky.visible = false;
+sky.renderOrder = -1;
+rig.add(sky);
+
+// ---------- entering and leaving ----------
+const desktop = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), target: new THREE.Vector3(), fov: 40 };
+async function enterVR() {
+  // Must run from a click: browsers refuse to start VR without a user gesture.
+  const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
+  desktop.pos.copy(camera.position); desktop.quat.copy(camera.quaternion);
+  desktop.target.copy(controls.target); desktop.fov = camera.fov;
+  controls.enabled = false;
+  camera.near = 0.05;                               // the tabletop is under a metre away
+  camera.updateProjectionMatrix();
+  await renderer.xr.setSession(session);
+  setVRMode('table');
+  vrPanel.visible = true;
+  promptDismissed = true;
+  xrOverlay.hidden = false;
+  checkHeadset();
+  session.addEventListener('end', () => {
+    setVRMode(null);
+    vrPanel.visible = false;
+    vrLabels.forEach(l => { l.group.visible = false; l.opacity = 0; });
+    camera.position.copy(desktop.pos); camera.quaternion.copy(desktop.quat);
+    controls.target.copy(desktop.target);
+    camera.near = 1; camera.fov = desktop.fov; camera.zoom = 1;
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    controls.enabled = true;
+    xrOverlay.hidden = true;
+    checkHeadset();
+  });
+}
+
+// ---------- the timeline panel that travels with you ----------
+const PW = 1024, PH = 430;                          // canvas pixels
+const panelCanvas = Object.assign(document.createElement('canvas'), { width: PW, height: PH });
+const pctx = panelCanvas.getContext('2d');
+const panelTex = new THREE.CanvasTexture(panelCanvas);
+panelTex.colorSpace = THREE.SRGBColorSpace;
+panelTex.anisotropy = 8;
+const vrPanel = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.62, 0.62 * PH / PW),
+  new THREE.MeshBasicMaterial({ map: panelTex, transparent: true, depthTest: false })
+);
+vrPanel.renderOrder = 10;
+vrPanel.position.set(0, 1.0, -0.6);                 // below eye level, an arm's length away
+vrPanel.rotation.x = -0.55;                          // tilted up toward you like a lectern
+vrPanel.visible = false;
+rig.add(vrPanel);
+
+const BTN_PLAY = { x: 760, y: 30, w: 230, h: 70 };
+const BTN_MODE = { x: 760, y: 115, w: 230, h: 70 };
+const TRACK = { x0: 60, x1: 964, y: 300 };
+const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+const onTrack = p => p.x >= TRACK.x0 - 30 && p.x <= TRACK.x1 + 30 && Math.abs(p.y - TRACK.y) < 55;
+const yearAtX = x => MIN + THREE.MathUtils.clamp((x - TRACK.x0) / (TRACK.x1 - TRACK.x0), 0, 1) * (MAX - MIN);
+const trackX = y => TRACK.x0 + (y - MIN) / (MAX - MIN) * (TRACK.x1 - TRACK.x0);
+
+let panelDirty = true, lastPanelKey = '', panelHover = null;
+function drawPanel() {
+  const shown = Math.floor(current + 0.001);
+  const era = meta.eras[eraIndexFor(shown)];
+  const latest = [...EVENTS].reverse().find(e => e.y <= current + 0.001 && (!e.layer || layersOn[e.layer]));
+  const key = [shown, Math.round(target * 4), playing, vrMode, panelHover, !!vrScrubber, latest?.y].join('|');
+  if (key === lastPanelKey && !panelDirty) return;
+  lastPanelKey = key; panelDirty = false;
+
+  const c = pctx;
+  c.clearRect(0, 0, PW, PH);
+  c.fillStyle = 'rgba(29, 33, 17, 0.94)'; c.strokeStyle = '#b8923a'; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(3, 3, PW - 6, PH - 6, 26); c.fill(); c.stroke();
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#f4efe6'; c.font = '104px Georgia, "Times New Roman", serif';
+  c.fillText(String(shown), 50, 125);
+  c.fillStyle = '#d4aa55'; c.font = 'italic 38px Georgia, "Times New Roman", serif';
+  c.fillText(era.title, 50, 180);
+  c.fillStyle = '#e8e0d0'; c.font = '27px system-ui, "Segoe UI", sans-serif';
+  const line = latest ? `${latest.when}: ${latest.text}` : era.changes[0];
+  c.fillText(line.length > 62 ? line.slice(0, 60) + '…' : line, 50, 228);
+
+  const button = (r, label, on, hover) => {
+    c.fillStyle = on ? '#b8923a' : hover ? 'rgba(184,146,58,0.25)' : 'rgba(18,21,10,0.6)';
+    c.strokeStyle = hover ? '#d4aa55' : '#b8923a'; c.lineWidth = hover ? 4 : 2;
+    c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, r.h / 2); c.fill(); c.stroke();
+    c.fillStyle = on ? '#12150a' : '#d4aa55'; c.font = '32px system-ui, "Segoe UI", sans-serif';
+    c.textAlign = 'center'; c.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 11); c.textAlign = 'left';
+  };
+  button(BTN_PLAY, playing ? 'Pause' : 'Play', playing, panelHover === 'play');
+  button(BTN_MODE, vrMode === 'table' ? 'Life-size' : 'Tabletop', false, panelHover === 'mode');
+
+  // Track, event ticks, era years, handle
+  c.lineCap = 'round';
+  c.strokeStyle = 'rgba(184,146,58,0.3)'; c.lineWidth = 8;
+  c.beginPath(); c.moveTo(TRACK.x0, TRACK.y); c.lineTo(TRACK.x1, TRACK.y); c.stroke();
+  c.strokeStyle = '#b8923a';
+  c.beginPath(); c.moveTo(TRACK.x0, TRACK.y); c.lineTo(trackX(target), TRACK.y); c.stroke();
+  for (const e of EVENTS) {
+    if (e.layer && !layersOn[e.layer]) continue;
+    const x = trackX(e.y);
+    c.save(); c.translate(x, TRACK.y); c.rotate(Math.PI / 4);
+    c.fillStyle = e.y <= current + 0.001 ? '#d4aa55' : '#12150a';
+    c.strokeStyle = '#b8923a'; c.lineWidth = 2;
+    c.fillRect(-7, -7, 14, 14); c.strokeRect(-7, -7, 14, 14);
+    c.restore();
+  }
+  c.font = '24px system-ui, "Segoe UI", sans-serif'; c.textAlign = 'center';
+  meta.eras.forEach((e, i) => {
+    c.fillStyle = eraIndexFor(shown) === i ? '#d4aa55' : '#a09282';
+    c.fillText(String(e.year), THREE.MathUtils.clamp(trackX(e.year), TRACK.x0 + 30, TRACK.x1 - 30), TRACK.y + 52);
+  });
+  c.textAlign = 'left';
+  const hx = trackX(target);
+  c.fillStyle = '#d4aa55'; c.strokeStyle = '#12150a'; c.lineWidth = 6;
+  c.beginPath(); c.arc(hx, TRACK.y, panelHover === 'track' || vrScrubber ? 24 : 19, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(244,239,230,0.75)'; c.font = '22px system-ui, "Segoe UI", sans-serif';
+  c.fillText('Left stick: move · Right stick: turn / fly · A/X: tabletop ↔ life-size · B/Y: play', 50, PH - 22);
+  panelTex.needsUpdate = true;
+}
+
+// ---------- controllers: pointing rays, trigger on the panel ----------
+const raycaster = new THREE.Raycaster();
+const rayGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]);
+let vrScrubber = null;                              // the controller currently dragging the year
+const tmpMat = new THREE.Matrix4();
+function panelHit(ctrl) {
+  tmpMat.identity().extractRotation(ctrl.matrixWorld);
+  raycaster.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+  raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tmpMat);
+  const hit = raycaster.intersectObject(vrPanel, false)[0];
+  return hit ? { point: { x: hit.uv.x * PW, y: (1 - hit.uv.y) * PH }, distance: hit.distance } : null;
+}
+const vrPointers = [0, 1].map(i => {
+  const ctrl = renderer.xr.getController(i);
+  const ray = new THREE.Line(rayGeom, new THREE.LineBasicMaterial({ color: 0xd4aa55, transparent: true, opacity: 0.75 }));
+  ray.scale.z = 3;
+  ctrl.add(ray);
+  ctrl.addEventListener('connected', e => { ray.visible = e.data.targetRayMode !== 'gaze'; });
+  ctrl.addEventListener('selectstart', () => {
+    const hit = panelHit(ctrl);
+    if (!hit) return;
+    if (inRect(hit.point, BTN_PLAY)) playBtn.click();
+    else if (inRect(hit.point, BTN_MODE)) setVRMode(vrMode === 'table' ? 'life' : 'table');
+    else if (onTrack(hit.point)) { stopPlay(); vrScrubber = ctrl; dragging = true; setTarget(yearAtX(hit.point.x)); }
+  });
+  ctrl.addEventListener('selectend', () => { if (vrScrubber === ctrl) { vrScrubber = null; dragging = false; } });
+  rig.add(ctrl);
+  return { ctrl, ray };
+});
+
+// ---------- thumbstick navigation ----------
+const DEAD = 0.15, SNAP = THREE.MathUtils.degToRad(30);
+const padState = new Map();                         // per input source: previous buttons, snap latch
+const headPos = new THREE.Vector3(), headDir = new THREE.Vector3(), side = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+function snapTurn(angle) {
+  // Turn around the viewer's head, not the rig origin, so you don't swing sideways.
+  renderer.xr.getCamera().getWorldPosition(headPos);
+  rig.position.sub(headPos).applyAxisAngle(UP, angle).add(headPos);
+  rig.rotation.y += angle;
+}
+
+function updateNavigation(dt) {
+  const session = renderer.xr.getSession();
+  const xrCam = renderer.xr.getCamera();
+  xrCam.getWorldDirection(headDir);
+  headDir.y = 0;
+  if (headDir.lengthSq() < 1e-6) headDir.set(0, 0, -1);
+  headDir.normalize();
+  side.crossVectors(headDir, UP);
+  const table = vrMode === 'table';
+  const moveSpeed = table ? 0.9 : 30;               // m/s: walk around the table, or glide over the park
+  const flySpeed = table ? 0.6 : 25;
+
+  for (const src of session.inputSources) {
+    const gp = src.gamepad;
+    if (!gp) continue;
+    const st = padState.get(src) ?? { buttons: [], latched: false };
+    // Quest controllers report the thumbstick on axes 2/3; some devices use 0/1.
+    const ax = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0] ?? 0;
+    const ay = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1] ?? 0;
+    const x = Math.abs(ax) > DEAD ? ax : 0, y = Math.abs(ay) > DEAD ? ay : 0;
+
+    if (src.handedness === 'left') {
+      rig.position.addScaledVector(headDir, -y * moveSpeed * dt);
+      rig.position.addScaledVector(side, x * moveSpeed * dt);
+    } else if (src.handedness === 'right') {
+      if (!st.latched && Math.abs(ax) > 0.7) { snapTurn(-Math.sign(ax) * SNAP); st.latched = true; }
+      if (Math.abs(ax) < 0.3) st.latched = false;
+      if (Math.abs(ay) > Math.abs(ax)) rig.position.y -= y * flySpeed * dt;
+    }
+    // Face buttons: 4 = A/X, 5 = B/Y on Quest Touch controllers.
+    const pressed = i => gp.buttons[i]?.pressed && !st.buttons[i];
+    if (pressed(4)) setVRMode(vrMode === 'table' ? 'life' : 'table');
+    if (pressed(5)) playBtn.click();
+    st.buttons = gp.buttons.map(b => b.pressed);
+    padState.set(src, st);
+  }
+  // Life-size: don't sink below the ground or fly off into space.
+  if (vrMode === 'life') rig.position.y = THREE.MathUtils.clamp(rig.position.y, 0, 400);
+  else rig.position.y = THREE.MathUtils.clamp(rig.position.y, -1.5, 3);
+}
+
+// ---------- callouts as floating labels in the headset ----------
+function makeLabel(ev) {
+  const W = 512, pad = 22, c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  ctx.font = '26px system-ui, "Segoe UI", sans-serif';
+  const words = ev.label.split(' '); const lines = []; let line = '';
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width > W - pad * 2 && line) { lines.push(line); line = w; } else line = t;
+  }
+  lines.push(line);
+  const H = pad * 2 + 40 + lines.length * 32;
+  c.width = W; c.height = H;
+  ctx.fillStyle = 'rgba(18, 21, 10, 0.92)'; ctx.strokeStyle = '#b8923a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(3, 3, W - 6, H - 6, 16); ctx.fill(); ctx.stroke();
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#d4aa55'; ctx.font = '34px Georgia, "Times New Roman", serif';
+  ctx.fillText(ev.when, pad, pad);
+  ctx.fillStyle = '#e8e0d0'; ctx.font = '26px system-ui, "Segoe UI", sans-serif';
+  lines.forEach((l, i) => ctx.fillText(l, pad, pad + 44 + i * 32));
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const card = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  card.center.set(0.5, 0);                          // grows up from its bottom edge
+  card.renderOrder = 8;
+  const dot = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xd4aa55, transparent: true, depthTest: false }));
+  dot.renderOrder = 8;
+  const leader = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineBasicMaterial({ color: 0xd4aa55, transparent: true, depthTest: false }));
+  leader.renderOrder = 8;
+  const group = new THREE.Group();
+  group.add(card, dot, leader);
+  group.visible = false;
+  scene.add(group);
+  return { group, card, dot, leader, aspect: H / W };
+}
+const vrLabels = callouts.map(c => ({ c, ...makeLabel(c.ev), opacity: 0 }));
+const anchorW = new THREE.Vector3(), lift = new THREE.Vector3();
+function updateVRLabels(dt) {
+  renderer.xr.getCamera().getWorldPosition(headPos);
+  for (const l of vrLabels) {
+    l.opacity += ((l.c.want ? 1 : 0) - l.opacity) * (1 - Math.exp(-dt * 6));
+    l.group.visible = l.opacity > 0.02;
+    if (!l.group.visible) continue;
+    anchorW.copy(l.c.anchor).applyMatrix4(world.matrixWorld);
+    const dist = headPos.distanceTo(anchorW);
+    // Constant apparent size: about 6 degrees wide wherever it is.
+    const w = dist * 0.1;
+    lift.set(0, dist * 0.05, 0);
+    l.dot.position.copy(anchorW);
+    l.dot.scale.setScalar(dist * 0.008);
+    l.card.position.copy(anchorW).add(lift);
+    l.card.scale.set(w, w * l.aspect, 1);
+    l.leader.geometry.attributes.position.setXYZ(0, anchorW.x, anchorW.y, anchorW.z);
+    l.leader.geometry.attributes.position.setXYZ(1, anchorW.x, anchorW.y + lift.y, anchorW.z);
+    l.leader.geometry.attributes.position.needsUpdate = true;
+    l.leader.geometry.computeBoundingSphere();
+    for (const m of [l.card.material, l.dot.material, l.leader.material]) m.opacity = l.opacity;
+  }
+}
+
+function updateVR(dt) {
+  if (!renderer.xr.isPresenting) return;
+  updateNavigation(dt);
+  // Pointer rays: hover highlight, scrubbing, and shortening the ray to what it touches.
+  panelHover = null;
+  for (const p of vrPointers) {
+    const hit = panelHit(p.ctrl);
+    p.ray.scale.z = hit ? hit.distance : 3;
+    if (!hit) continue;
+    if (p.ctrl === vrScrubber) setTarget(yearAtX(hit.point.x));
+    panelHover = inRect(hit.point, BTN_PLAY) ? 'play' : inRect(hit.point, BTN_MODE) ? 'mode'
+      : onTrack(hit.point) ? 'track' : panelHover;
+  }
+  drawPanel();
+  updateVRLabels(dt);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (playing) {
+    setTarget(target + PLAY_RATE * dt);
+    if (target >= MAX) stopPlay();
+  }
+  if (current !== target) {
+    if (reduceMotion || playing) current = target;
+    else {
+      // Exponential ease, but never slower than a minimum pace on long jumps.
+      const diff = target - current;
+      // Follow tightly while dragging; glide more slowly after a click or key press.
+      const stepped = diff * (1 - Math.exp(-dt * (dragging ? 14 : 5)));
+      const minStep = Math.sign(diff) * Math.min(Math.abs(diff), 4 * dt);
+      current += Math.abs(stepped) > Math.abs(minStep) ? stepped : minStep;
+      if (Math.abs(target - current) < 0.002) current = target;
+    }
+    applyScene(current);
+    renderUI(current);
+  }
+  if (renderer.xr.isPresenting) updateVR(dt);
+  else controls.update();
+  renderer.render(scene, camera);
+  updateCallouts(current, performance.now());
+});
+</script>
+</body>
+</html>

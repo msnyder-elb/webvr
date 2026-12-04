@@ -1,0 +1,20 @@
+{
+  "model": "whitehouse_area.glb",
+  "units": "metres",
+  "axes": "+X east, -Z north, +Y up",
+  "origin": "Centre of the Executive Residence at ground level",
+  "sharedNode": "Shared",
+  "eras": [
+    { "node": "Era_1926", "year": 1926, "title": "Coolidge era",
+      "changes": ["Original low hipped attic roof on the Residence", "Small 1909 West Wing with Taft's central Oval Office", "Modest 1902 East Terrace entrance, no East Wing", "Pennsylvania Avenue open to cars and streetcars", "Waist-high iron fence, open gates, no guard posts", "Hay and Adams houses still stand on H Street"] },
+    { "node": "Era_1934", "year": 1934, "title": "Third floor and new West Wing",
+      "changes": ["1927: full third floor added to the Residence", "1928: Hay-Adams Hotel replaces the Hay and Adams houses", "1934: West Wing enlarged; Oval Office moved to the southeast corner"] },
+    { "node": "Era_1952", "year": 1952, "title": "Truman reconstruction",
+      "changes": ["1942: East Wing built", "1948: Truman Balcony added to the South Portico", "1949-52: Residence gutted and rebuilt inside its original walls", "1950s: sentry booths appear at the gates"] },
+    { "node": "Era_2004", "year": 2004, "title": "Security era",
+      "changes": ["Late 1960s: New Executive Office Building and Court of Claims behind Lafayette Square", "1986: East Executive Avenue closed to traffic", "1995: Pennsylvania Avenue closed to vehicles; 2004 pedestrian plaza behind bollards", "2001: E Street closed with Jersey barriers and checkpoints", "Marine One landing zone on the South Lawn"] },
+    { "node": "Era_2026", "year": 2026, "title": "Hardened perimeter",
+      "changes": ["2021: 13-foot anti-climb perimeter fence", "Permanent bollards and vehicle gates replace Jersey barriers", "2025: Rose Garden lawn paved as a patio with umbrellas", "2025: 88-foot flagpoles on the North and South Lawns", "Oct 2025: East Wing demolished; ballroom under construction", "June 2026: UFC event on the South Lawn (node UFC_WhiteHouse_2026)"] }
+  ],
+  "optionalNodes": ["UFC_WhiteHouse_2026", "UFC_FanFest_Ellipse_2026", "MarineOne_Helicopter", "Traffic_1920s", "Traffic_1950s", "Traffic_2000s", "Traffic_2020s_Motorcade"]
+}
