@@ -1,0 +1,86 @@
+[
+ {
+  "name": "Grand Canyon Village (South Rim)",
+  "note": "El Tovar / Bright Angel Lodge",
+  "x": -3740.5,
+  "z": -7466.9,
+  "elev": 2105,
+  "pos": [
+   -374.05,
+   210.5,
+   746.6899999999999
+  ]
+ },
+ {
+  "name": "Mather Point",
+  "note": "",
+  "x": -1141.9,
+  "z": -7034.2,
+  "elev": 2137,
+  "pos": [
+   -114.19000000000001,
+   213.7,
+   703.42
+  ]
+ },
+ {
+  "name": "Yaki Point",
+  "note": "",
+  "x": 1034.0,
+  "z": -7356.0,
+  "elev": 2197,
+  "pos": [
+   103.4,
+   219.7,
+   735.6
+  ]
+ },
+ {
+  "name": "Bright Angel Point (North Rim)",
+  "note": "",
+  "x": 3821.5,
+  "z": 8110.4,
+  "elev": 2509,
+  "pos": [
+   382.15,
+   250.9,
+   -811.04
+  ]
+ },
+ {
+  "name": "Phantom Ranch",
+  "note": "",
+  "x": -9.0,
+  "z": -2141.3,
+  "elev": 775,
+  "pos": [
+   -0.9,
+   77.5,
+   214.13000000000002
+  ]
+ },
+ {
+  "name": "Havasupai Gardens",
+  "note": "formerly Indian Garden",
+  "x": -2877.3,
+  "z": -5192.5,
+  "elev": 1156,
+  "pos": [
+   -287.73,
+   115.6,
+   519.25
+  ]
+ },
+ {
+  "name": "Plateau Point",
+  "note": "",
+  "x": -2607.6,
+  "z": -3827.8,
+  "elev": 1136,
+  "pos": [
+   -260.76,
+   113.6,
+   382.78000000000003
+  ]
+ }
+]

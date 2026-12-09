@@ -1,0 +1,28 @@
+{
+  "model": "timessquare.glb",
+  "units": "metres",
+  "axes": "+X = toward Sixth Ave (grid east), -Z = uptown (grid north, about 29 deg east of true north), +Y up",
+  "origin": "Centre line of Seventh Avenue at the centre line of 44th Street",
+  "extent": "40th to 48th Street, west of Eighth Avenue to just east of Sixth Avenue",
+  "sharedNode": "Shared",
+  "eras": [
+    { "node": "Era_1664", "year": 1664, "title": "New Amsterdam becomes New York",
+      "changes": ["September 1664: the English take New Amsterdam and rename the colony New York", "This ground lies far north of the town: forest, meadow and rock outcrops", "The Great Kill rises nearby and runs west to the Hudson (path approximate)", "A footpath follows roughly the line of today's Broadway"] },
+    { "node": "Era_1776", "year": 1776, "title": "Farms on the Bloomingdale Road",
+      "changes": ["The Bloomingdale Road (c. 1703) runs north on the old trail's line", "Fields, pasture, orchards and woodlots divided by stone walls", "15 Sept 1776: American troops retreat north along the road after the British land at Kip's Bay"] },
+    { "node": "Era_1880", "year": 1880, "title": "Longacre Square",
+      "changes": ["The 1811 Commissioners' grid has been cut through the farms", "1872: the square is named Longacre after London's carriage district", "Rowhouses, stables and carriage shops; many lots still empty", "1878: Sixth Avenue elevated railway; horsecars on Broadway, Seventh Ave and 42nd St"] },
+    { "node": "Era_1910", "year": 1910, "title": "Times Square",
+      "changes": ["1904: The New York Times moves into the Times Tower; the square is renamed in April", "27 Oct 1904: the subway opens with a station under the square", "1904 Hotel Astor, 1906 Hotel Knickerbocker, 1903 New Amsterdam Theatre", "31 Dec 1907: the first New Year's Eve ball drop", "First electric advertising signs"] },
+    { "node": "Era_1945", "year": 1945, "title": "The Crossroads of the World",
+      "changes": ["1926: Paramount Building with its clock and glass globe", "1928: the news 'zipper' wraps the Times Tower", "1938-39: the Sixth Avenue El is torn down", "Neon spectaculars, including the Camel smoke-ring sign (1941)", "1937: Father Duffy memorial", "Optional node VJDay_Crowd_1945: crowds on 14 August 1945"] },
+    { "node": "Era_1979", "year": 1979, "title": "Decline",
+      "changes": ["1965: the Times Tower is stripped and re-clad in marble (Allied Chemical Tower)", "1967: Hotel Astor demolished; One Astor Plaza opens 1972", "42nd Street's theatres turn to grindhouse and adult films", "Parking lots and boarded-up buildings", "1973: TKTS discount ticket booth in Duffy Square"] },
+    { "node": "Era_1999", "year": 1999, "title": "Cleanup and new towers",
+      "changes": ["1985 Marriott Marquis; 1990 1540 and 1585 Broadway", "1990s rules require bright signs on new buildings", "One Times Square becomes a billboard tower", "1997: Disney restores the New Amsterdam", "1999: 4 Times Square (Conde Nast); new recruiting station"] },
+    { "node": "Era_2026", "year": 2026, "title": "Pedestrian plazas and giant screens",
+      "changes": ["2009: Broadway closed to cars from 42nd to 47th St; plazas rebuilt in granite 2017", "2008: TKTS red steps", "2000s towers: 3 and 5 Times Square, Times Square Tower, Westin, NYT Building, Bank of America Tower", "2019 TSQ EDITION and 2024 TSX Broadway with huge LED walls", "Most facades on the square are LED screens"] }
+  ],
+  "optionalNodes": ["VJDay_Crowd_1945", "People_1776", "Traffic_1880", "Traffic_1910", "Traffic_1945", "Traffic_1979", "Traffic_1999", "Traffic_2026"],
+  "notes": "Stylized massing. Named landmarks are placed and dated from public records; heights are approximate. Ordinary buildings are generated from a plausible per-lot history and are not individually accurate."
+}

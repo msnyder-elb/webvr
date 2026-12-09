@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000c19">
+<title>Drum sequencer</title>
+<style>
+  /* ELB Learning brand tokens (from elblearning.com) */
+  :root {
+    --navy:#000c19; --navy-2:#0a1a2c; --card:#08182a; --orange:#ff4800;
+    --white:#fff; --silver:#c8cacc; --grey:#7d848b; --line:rgba(255,255,255,.2);
+    --font: proxima-nova, "Proxima Nova", "Helvetica Neue", Arial, sans-serif;
+    --radius-s:.3125rem; --radius:.625rem;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--navy) radial-gradient(ellipse 80% 50% at 50% 0%, #0f2a47 0%, rgba(0,12,25,0) 100%) no-repeat;
+    color: var(--white); font-family: var(--font); line-height: 1.5;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: .125rem solid var(--orange); outline-offset: .1875rem; }
+
+  /* Header: ELB logo, a divider, the sample title, then the transport */
+  .bar { display: flex; align-items: center; flex-wrap: wrap; gap: .8em 1.5em; padding: 1.2em 1.6em .9em; }
+  .brand { display: flex; align-items: center; gap: 1.1em; margin-right: auto; }
+  .brand a { color: var(--white); }
+  .elb-logo { width: 3.2rem; height: auto; display: block; }
+  .divider { width: .0625rem; align-self: stretch; margin: .2em 0; background: var(--line); }
+  .label { color: var(--orange); font-size: .8em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  h1 { font-size: 1.7em; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
+  .transport { display: flex; gap: .5em; align-items: center; flex-wrap: wrap; }
+
+  /* Buttons follow elblearning.com: 5px corners, uppercase, invert on hover.
+     Emphasis is solid white with navy type; orange is kept for accents, never a button fill. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+    border: .1rem solid var(--white); color: var(--white); background: transparent;
+    border-radius: var(--radius-s); padding: .45em 1em; font-size: .8em; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .btn:hover { background: var(--white); color: var(--navy); }
+  .btn svg { width: .95em; height: .95em; flex: none; }
+  .btn.primary { background: var(--white); color: var(--navy); }
+  .btn.primary:hover { background: transparent; color: var(--white); }
+  #playBtn { min-width: 7.4em; }
+  #playBtn[aria-pressed=true] { background: transparent; color: var(--white); }
+  #playBtn[aria-pressed=true] svg { color: var(--orange); }
+  #playBtn[aria-pressed=true]:hover { background: var(--white); color: var(--navy); }
+  #vr.unavailable { border-color: rgba(255,255,255,.35); color: var(--silver); }
+  #vr.unavailable:hover { color: var(--navy); }
+  .btn.round { width: 2.3em; height: 2.3em; padding: 0; border-radius: 50%; font-size: .8em; }
+
+  /* Settings row */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .7em 2.2em; padding: 0 1.6em 1em; }
+  .cg { display: flex; align-items: center; gap: .6em; }
+  .cg label { font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--silver); }
+  select {
+    appearance: none; -webkit-appearance: none; cursor: pointer;
+    background: var(--navy-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .7em center / .7em;
+    border: .0625rem solid rgba(255,255,255,.35); border-radius: var(--radius-s);
+    padding: .35em 2.1em .35em .75em; font-weight: 600; font-size: .95em;
+  }
+  select:hover { border-color: var(--white); }
+  select option, select optgroup { background: var(--navy); color: var(--white); }
+  .val { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.2ch; text-align: right; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 9em; height: 4px; border-radius: 2px; cursor: pointer;
+    background: linear-gradient(to right, var(--orange) var(--pct, 0%), rgba(255,255,255,.18) var(--pct, 0%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--orange); border: 3px solid var(--white); box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--orange); border: 3px solid var(--white); box-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+
+  /* The pattern, on a card like the samples page */
+  main { flex: 1; min-height: 0; display: flex; padding: 0 1.6em 1.4em; }
+  .card {
+    flex: 1; min-height: 0; overflow: auto; background: var(--card);
+    border: .0625rem solid rgba(255,255,255,.14); border-radius: 1.25rem; box-shadow: 0 1.5rem 3rem rgba(0,0,0,.45);
+    padding: 1em 1.6em 1.3em 1em; font-size: clamp(11px, 1.2vw, 19px);
+  }
+  .sequencer { display: grid; gap: .3em; grid-template-rows: auto; grid-auto-rows: minmax(2.2em, 1fr); height: 100%; }
+  .row-label {
+    display: flex; align-items: center; justify-content: flex-end; padding-right: .7em;
+    font-size: .72em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  }
+  /* Each step's edge is always its drum's colour, so an empty one still shows; how full it is shows
+     the level: soft a third, medium two thirds, accent full. --edge is lightened to 3:1 on the card. */
+  .step {
+    width: 100%; height: 100%; padding: 0; font: inherit; cursor: pointer;
+    background: rgba(255,255,255,.025); border: .1em solid var(--edge); border-radius: .3em;
+    overflow: hidden; display: flex; align-items: flex-end;
+  }
+  .step .fill { display: block; width: 100%; height: 0; background: var(--edge); transition: height .08s; }
+  .step.vel-1 .fill { height: 34%; opacity: .75; }
+  .step.vel-2 .fill { height: 67%; opacity: .9; }
+  .step.vel-3 .fill { height: 100%; }
+  .step:hover { box-shadow: 0 0 0 .1em #fff inset; }
+  .step:focus-visible { outline: .15em solid #fff; outline-offset: .1em; position: relative; z-index: 1; }
+  .step.playing { filter: brightness(1.5); box-shadow: 0 0 .5em var(--edge); }
+  .step.downbeat { margin-left: .35em; width: calc(100% - .35em); }   /* a little space before each beat */
+  .step-number { display: flex; align-items: center; justify-content: center; font-size: .62em; font-weight: 600; color: var(--grey); }
+  .step-number.downbeat-num { color: var(--white); }
+  .step-number.active-col { color: var(--orange); font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .step .fill { transition: none; } }
+
+  /* Banners: headset ready (PC), and while the headset is in use */
+  .banner {
+    position: fixed; top: 1.2em; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 1em;
+    background: var(--navy); border-left: .25em solid var(--orange); border-radius: var(--radius-s);
+    padding: .75em .8em .75em 1.1em; box-shadow: 0 8px 30px rgba(0,0,0,.5); max-width: min(32em, 92vw);
+  }
+  .banner[hidden] { display: none; }
+  .banner b { display: block; font-weight: 700; font-size: 1.05em; }
+  .banner span { display: block; font-size: .85em; color: var(--silver); }
+  .banner .close { background: none; border: 0; color: var(--silver); font-size: 1.3em; line-height: 1; padding: 0 .2em; }
+
+  /* Start screen in a headset's browser */
+  #xrStart {
+    position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 1.5em; text-align: center;
+    background: radial-gradient(ellipse at 50% 40%, #1b3350 0%, #0b1d31 40%, var(--navy) 85%);
+  }
+  #xrStart[hidden] { display: none; }
+  #xrStart h2 { font-size: 2.6em; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin: .25em 0 .35em; }
+  #xrStart p { max-width: 26em; margin: 0 auto 1.6em; color: var(--silver); font-size: 1.15em; }
+  #xrStart .btn { font-size: 1em; padding: .7em 1.6em; margin: .3em; }
+  #xrStart .rule { width: 3em; height: 2px; background: var(--orange); margin: .9em auto 0; }
+
+  /* White dialogs with an orange top edge, as the other samples */
+  dialog {
+    max-width: min(40em, 92vw); max-height: 85vh; margin: auto; background: var(--white); color: var(--navy);
+    border: 0; border-top: .3em solid var(--orange); border-radius: var(--radius); padding: 1.5em 1.7em;
+  }
+  dialog::backdrop { background: rgba(0,12,25,.75); }
+  dialog h2 { font-weight: 700; font-size: 1.45em; letter-spacing: -.02em; margin-bottom: .3em; }
+  dialog h3 { font-size: .85em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin: 1em 0 .3em; }
+  dialog p { font-size: .95em; }
+  dialog ol, dialog ul { margin: .4em 0; padding-left: 1.3em; font-size: .92em; }
+  dialog li { margin: .3em 0; }
+  dialog b { font-weight: 700; }
+  dialog .small, #xrHelpStatus { font-size: .85em; color: #646a70; }
+  dialog form { text-align: right; margin-top: .9em; }
+  dialog .btn.primary { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  dialog .btn.primary:hover { background: transparent; color: var(--navy); }
+
+  /* The VR view, previewed in the page (?view=vr) */
+  .vr-canvas { position: fixed; inset: 0; z-index: 40; display: none; }
+
+  @media (max-width: 48em) {
+    .bar { padding: 1em 1em .8em; } .brand { gap: .8em; } h1 { font-size: 1.35em; } .elb-logo { width: 2.6rem; }
+    .controls { padding: 0 1em .9em; gap: .6em 1.4em; }
+    main { padding: 0 .6em .8em; } .card { padding: .7em .9em .8em .4em; border-radius: var(--radius); }
+    input[type=range] { width: 6.5em; }
+    #xrStart h2 { font-size: 2em; }
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+                 "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+
+<header class="bar">
+  <div class="brand">
+    <a href="../" title="All samples"><svg xmlns="http://www.w3.org/2000/svg" class="elb-logo" role="img" aria-label="ELB Learning" viewBox="0 0 82.262 60"><g transform="translate(0 3)"><path d="M68.017,12.369a23.667,23.667,0,0,0-10.709,1.162V3.229a3.229,3.229,0,1,0-6.459,0V16.7a85.941,85.941,0,0,0-10.837,8.644C32.6,31.935,25.608,38.168,16,37.268c-3.734-.345-7.492-2.469-8.931-6.031H26.117a5.125,5.125,0,0,0,3.939-1.84,5.072,5.072,0,0,0,1.113-4.155A15.707,15.707,0,0,0,0,27.891c0,.03,0,.062,0,.091v.052C.015,36.3,6.473,42.874,15.409,43.7q1.237.113,2.426.112c7.978,0,14.4-3.714,20.067-8.179v5.5a3.229,3.229,0,1,0,6.459,0V30.124c7.178-6.383,13.967-12.406,22.9-11.34A9.47,9.47,0,0,1,75.8,28.008a9.248,9.248,0,0,1-18.5,0V23.692c-.714.386-1.421.828-2.127,1.292l-.007,0c-.215.142-.429.293-.644.44q-.459.317-.919.652-.44.321-.881.656c-.172.132-.345.265-.517.4-.45.353-.9.713-1.354,1.088h0l-.011.009V41.134a3.229,3.229,0,1,0,6.459,0V40.67A15.673,15.673,0,0,0,82.262,28.008,15.928,15.928,0,0,0,68.017,12.369M14.993,18.786a9.245,9.245,0,0,1,9.386,5.992H7.067a9.41,9.41,0,0,1,7.926-5.992" transform="translate(0 -2.999)" fill="currentColor"></path><path d="M96.845,17.91V3.229a3.229,3.229,0,1,0-6.458,0V23.443l.234-.208c1.993-1.772,4.054-3.6,6.225-5.326" transform="translate(-52.485 -3)" fill="currentColor"></path><path d="M188.639,96.263a2,2,0,1,0,2,2,1.994,1.994,0,0,0-2-2m0,3.669a1.669,1.669,0,1,1,1.669-1.669,1.672,1.672,0,0,1-1.669,1.669" transform="translate(-108.376 -58.897)" fill="currentColor"></path><path d="M191.271,99.007a.705.705,0,0,0-.773-.7h-.934V100.6h.349V99.7h.368l.594.905h.424l-.613-.915a.671.671,0,0,0,.585-.679m-1.358.387V98.6h.585a.379.379,0,0,1,.415.406.375.375,0,0,1-.415.387Z" transform="translate(-110.074 -60.085)" fill="currentColor"></path></g><g transform="translate(0 3)"><path d="M2.011,121.24H.606a.605.605,0,0,0-.606.605v7.78a.605.605,0,0,0,.606.606H5.184a.605.605,0,0,0,.606-.606v-1.095H2.011Z" transform="translate(0 -73.401)" fill="currentColor"></path><path d="M27.373,121.24H22.1a.605.605,0,0,0-.606.605v7.78a.606.606,0,0,0,.606.606h5.271a.606.606,0,0,0,.606-.606V128.6h-4.47V126.5h2.528a.606.606,0,0,0,.606-.606v-1.04H23.508v-1.98h4.47v-1.025a.605.605,0,0,0-.606-.605" transform="translate(-12.483 -73.401)" fill="currentColor"></path><path d="M50.253,121.24H48.331a.605.605,0,0,0-.567.392l-3.236,8.6h1.753a.606.606,0,0,0,.574-.413l.34-1.011h4.2l.34,1.011a.605.605,0,0,0,.574.413h1.753l-3.248-8.6a.606.606,0,0,0-.567-.392m-2.564,5.938,1.411-4.112a.2.2,0,0,1,.382,0l1.427,4.113Z" transform="translate(-25.857 -73.401)" fill="currentColor"></path><path d="M82.208,124.164a2.838,2.838,0,0,0-3.065-2.924H75.259a.619.619,0,0,0-.619.619v8.373h1.406a.606.606,0,0,0,.605-.606v-2.581h1.577l1.412,2.85a.605.605,0,0,0,.542.337H82.1l-1.865-3.361.23-.082a2.633,2.633,0,0,0,1.739-2.625M78.777,125.4H76.652v-2.53h2.125a1.27,1.27,0,1,1,0,2.53" transform="translate(-43.341 -73.401)" fill="currentColor"></path><path d="M107.973,121.845V127.1l-4.122-5.863h-1.576a.607.607,0,0,0-.606.605v8.386h1.406a.606.606,0,0,0,.606-.606V124.1l4.292,6.134h1.42a.606.606,0,0,0,.606-.606V121.24h-1.419a.605.605,0,0,0-.606.605" transform="translate(-59.036 -73.401)" fill="currentColor"></path><path d="M131.947,121.859v8.372h1.405a.605.605,0,0,0,.605-.606V121.24h-1.392a.619.619,0,0,0-.619.619" transform="translate(-76.618 -73.401)" fill="currentColor"></path><path d="M153.456,121.845V127.1l-4.122-5.863h-1.576a.607.607,0,0,0-.605.605v8.386h1.406a.606.606,0,0,0,.605-.606V124.1l4.292,6.134h1.42a.606.606,0,0,0,.606-.606V121.24h-1.419a.606.606,0,0,0-.606.605" transform="translate(-85.447 -73.401)" fill="currentColor"></path><path d="M183.335,125.087h-3.52v1a.606.606,0,0,0,.606.606h1.552v1.1l-.076.062a3.145,3.145,0,0,1-1.909.612,2.8,2.8,0,0,1-2.826-2.765,2.943,2.943,0,0,1,2.256-3.031,2.762,2.762,0,0,1,.57-.062,2.558,2.558,0,0,1,1.683.641.812.812,0,0,0,.92.122l1.123-.592a4.2,4.2,0,0,0-3.726-1.9,4.663,4.663,0,1,0,0,9.316,5.217,5.217,0,0,0,3.953-1.706v-2.787a.605.605,0,0,0-.606-.605" transform="translate(-101.678 -73.185)" fill="currentColor"></path></g></svg></a>
+    <span class="divider"></span>
+    <div><div class="label">WebXR app</div><h1>Drum sequencer</h1></div>
+  </div>
+  <div class="transport">
+    <button type="button" class="btn primary" id="playBtn" aria-pressed="false"></button>
+    <button type="button" class="btn" id="clearBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Clear all</button>
+    <button type="button" class="btn" id="vr">VR</button>
+    <button type="button" class="btn round" id="infoBtn" aria-label="About the drum sequencer">?</button>
+  </div>
+</header>
+
+<section class="controls" aria-label="Settings">
+  <div class="cg"><label for="presetSelect">Preset</label><select id="presetSelect"></select></div>
+  <div class="cg"><label for="timeSigSelect">Time</label><select id="timeSigSelect"></select></div>
+  <div class="cg"><label for="bpmSlider">Tempo</label><span class="val" id="bpmDisplay">120</span><input type="range" id="bpmSlider" min="40" max="240" value="120"></div>
+  <div class="cg"><label for="swingSlider">Swing</label><span class="val" id="swingDisplay">0%</span><input type="range" id="swingSlider" min="0" max="75" value="0"></div>
+</section>
+
+<main>
+  <div class="card">
+    <div class="sequencer" id="sequencer" role="group" aria-label="Pattern: one row per drum. Arrow keys move, Enter cycles a step, Delete clears it."></div>
+  </div>
+</main>
+
+<!-- PC with a headset connected: browsers only allow entering VR from a click -->
+<div class="banner" id="xrPrompt" role="region" aria-label="Headset ready" hidden>
+  <div><b>Headset ready</b><span>Put on your Meta Quest and build the beat on a wall of pads around you.</span></div>
+  <button id="xrPromptEnter" type="button" class="btn primary">Enter VR</button>
+  <button id="xrPromptClose" type="button" class="close" aria-label="Dismiss">×</button>
+</div>
+
+<!-- While the headset is in use: the page keeps mirroring the pattern -->
+<div class="banner" id="xrLive" role="status" hidden>
+  <div><b>Playing in your headset</b><span>Changes you make in VR show up here as you go.</span></div>
+  <button id="xrExit" type="button" class="btn">Exit VR</button>
+</div>
+
+<!-- Opened in a headset's own browser: offer VR first -->
+<div id="xrStart" hidden>
+  <div>
+    <div class="label">Headset detected</div>
+    <div class="rule"></div>
+    <h2>Step inside the sequencer</h2>
+    <p>Build beats on a wall of pads around you, and play the drums live with your controllers.</p>
+    <button id="xrStartEnter" type="button" class="btn primary">Enter VR</button>
+    <button id="xrStartFlat" type="button" class="btn">Use the flat version</button>
+  </div>
+</div>
+
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">Drum sequencer</h2>
+  <p>Build a beat from ten synthesized drums, or start from one of 29 rhythms from around the world, from Afrobeat and samba to Balkan 7/8.</p>
+  <h3>On a computer or phone</h3>
+  <ul>
+    <li>Click a step to cycle it: soft, medium, accent, off. Right-click clears it.</li>
+    <li>Arrow keys move between steps, Enter cycles one and Delete clears it.</li>
+    <li>Space plays and stops.</li>
+  </ul>
+  <h3>In a headset</h3>
+  <ul>
+    <li>Point at a step and pull the trigger to set it; hold the trigger and sweep to paint a row. Squeeze the grip to clear.</li>
+    <li>Hit the pads in front of you with the drumsticks to play live. Turn on <b>Record</b> while the beat plays to add your hits to it.</li>
+    <li>A or X plays and stops; B or Y turns Record on and off.</li>
+  </ul>
+  <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+
+<dialog id="xrHelp" aria-labelledby="xrHelpTitle">
+  <h2 id="xrHelpTitle">Play in a Meta Quest headset</h2>
+  <p id="xrHelpStatus"></p>
+  <ol>
+    <li>Open this page in the <b>Meta Quest Browser</b> inside the headset, or use <b>Chrome</b> or <b>Edge</b> on this PC.</li>
+    <li>On a PC: in the <b>Meta Horizon Link</b> app → <b>Settings → General</b>, under <b>OpenXR Runtime</b>, click <b>Set Meta Horizon Link as active</b>, then connect the headset with Link or Air Link.</li>
+    <li>Open this page from <b>https</b> (for example GitHub Pages) or <b>localhost</b>. WebXR is blocked on plain http addresses.</li>
+    <li>Reload. A <b>Headset ready</b> banner appears with an <b>Enter VR</b> button.</li>
+  </ol>
+  <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+
+<script>
+// ═══════════════════════════════════════════
+// INSTRUMENT COLOURS
+// ═══════════════════════════════════════════
+const ROW_COLORS = {
+  kick:    '#c02727', // Red
+  snare:   '#5226a8', // Purple
+  hihat:   '#235daa', // Blue
+  open:    '#2d7899', // Teal
+  rimshot: '#476b26', // Olive Green
+  clap:    '#8e7100', // Dark Gold
+  tomlo:   '#ff7415', // Orange
+  tomhi:   '#4caedc', // Cyan
+  cowbell: '#ffc70f', // Yellow
+  shaker:  '#7ea740', // Leaf Green
+};
+
+// A colour as it's shown on the card: the palette colour, mixed toward white only as far as it takes
+// to reach min:1 contrast (WCAG: 4.5 for the row names, 3 for the steps' edges and fills).
+const CARD_BG = '#08182a';
+const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const lumOf = c => {
+  const [r, g, b] = c.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+function tone(hex, min, bg = CARD_BG) {
+  const rgb = rgbOf(hex), lb = lumOf(rgbOf(bg));
+  for (let t = 0; t <= 1; t += 0.02) {
+    const c = rgb.map(v => Math.round(v + (255 - v) * t));
+    if ((lumOf(c) + 0.05) / (lb + 0.05) >= min) return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  return '#ffffff';
+}
+
+// ═══════════════════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════════════════
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playKick(time, vel) {
+  const ctx = ensureAudio();
+  const g = ctx.createGain(); g.connect(ctx.destination);
+  g.gain.setValueAtTime(vel, time);
+  g.gain.exponentialRampToValueAtTime(0.001, time + 0.5);
+  const osc = ctx.createOscillator(); osc.type = 'sine';
+  osc.frequency.setValueAtTime(160, time);
+  osc.frequency.exponentialRampToValueAtTime(40, time + 0.12);
+  osc.connect(g); osc.start(time); osc.stop(time + 0.5);
+  const o2 = ctx.createOscillator(); const g2 = ctx.createGain();
+  g2.connect(ctx.destination);
+  g2.gain.setValueAtTime(vel * 0.6, time);
+  g2.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+  o2.type = 'square';
+  o2.frequency.setValueAtTime(800, time);
+  o2.frequency.exponentialRampToValueAtTime(100, time + 0.04);
+  o2.connect(g2); o2.start(time); o2.stop(time + 0.05);
+}
+
+function playSnare(time, vel) {
+  const ctx = ensureAudio();
+  const bufLen = ctx.sampleRate * 0.15;
+  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) d[i] = Math.random() * 2 - 1;
+  const n = ctx.createBufferSource(); n.buffer = buf;
+  const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 1800;
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(vel * 0.7, time);
+  ng.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+  n.connect(nf).connect(ng).connect(ctx.destination);
+  n.start(time); n.stop(time + 0.15);
+  const osc = ctx.createOscillator(); osc.type = 'triangle';
+  osc.frequency.setValueAtTime(200, time);
+  osc.frequency.exponentialRampToValueAtTime(120, time + 0.06);
+  const og = ctx.createGain();
+  og.gain.setValueAtTime(vel * 0.55, time);
+  og.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+  osc.connect(og).connect(ctx.destination);
+  osc.start(time); osc.stop(time + 0.1);
+}
+
+function playHiHat(time, vel, open) {
+  const ctx = ensureAudio();
+  const dur = open ? 0.3 : 0.06;
+  const bufLen = ctx.sampleRate * dur;
+  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) d[i] = Math.random() * 2 - 1;
+  const n = ctx.createBufferSource(); n.buffer = buf;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = open ? 6000 : 8000; bp.Q.value = 1.2;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vel * (open ? 0.45 : 0.35), time);
+  g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+  n.connect(bp).connect(g).connect(ctx.destination);
+  n.start(time); n.stop(time + dur);
+}
+
+function playTom(time, vel, freq) {
+  const ctx = ensureAudio();
+  const osc = ctx.createOscillator(); osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq * 1.3, time);
+  osc.frequency.exponentialRampToValueAtTime(freq, time + 0.08);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vel * 0.7, time);
+  g.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(time); osc.stop(time + 0.3);
+}
+
+function playRimshot(time, vel) {
+  const ctx = ensureAudio();
+  const osc = ctx.createOscillator(); osc.type = 'triangle';
+  osc.frequency.setValueAtTime(820, time);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vel * 0.5, time);
+  g.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(time); osc.stop(time + 0.05);
+  const bufLen = ctx.sampleRate * 0.025;
+  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) d[i] = Math.random() * 2 - 1;
+  const n = ctx.createBufferSource(); n.buffer = buf;
+  const hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 4000;
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(vel * 0.4, time);
+  ng.gain.exponentialRampToValueAtTime(0.001, time + 0.025);
+  n.connect(hf).connect(ng).connect(ctx.destination);
+  n.start(time); n.stop(time + 0.03);
+}
+
+function playCowbell(time, vel) {
+  const ctx = ensureAudio();
+  const o1 = ctx.createOscillator(); o1.type = 'square'; o1.frequency.value = 587;
+  const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = 845;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vel * 0.3, time);
+  g.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 3;
+  o1.connect(bp); o2.connect(bp); bp.connect(g).connect(ctx.destination);
+  o1.start(time); o2.start(time); o1.stop(time + 0.15); o2.stop(time + 0.15);
+}
+
+function playClap(time, vel) {
+  const ctx = ensureAudio();
+  for (let i = 0; i < 3; i++) {
+    const off = time + i * 0.008;
+    const bufLen = ctx.sampleRate * 0.04;
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let j = 0; j < bufLen; j++) d[j] = Math.random() * 2 - 1;
+    const n = ctx.createBufferSource(); n.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vel * 0.4, off);
+    g.gain.exponentialRampToValueAtTime(0.001, off + 0.08);
+    n.connect(bp).connect(g).connect(ctx.destination);
+    n.start(off); n.stop(off + 0.08);
+  }
+}
+
+function playShaker(time, vel) {
+  const ctx = ensureAudio();
+  const bufLen = ctx.sampleRate * 0.1;
+  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) d[i] = Math.random() * 2 - 1;
+  const n = ctx.createBufferSource(); n.buffer = buf;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vel * 0.55, time);
+  g.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+  n.connect(hp).connect(g).connect(ctx.destination);
+  n.start(time); n.stop(time + 0.1);
+}
+
+const instruments = [
+  { id: 'kick',    name: 'Kick',    play: (t, v) => playKick(t, v) },
+  { id: 'snare',   name: 'Snare',   play: (t, v) => playSnare(t, v) },
+  { id: 'hihat',   name: 'Hi-Hat',  play: (t, v) => playHiHat(t, v, false) },
+  { id: 'open',    name: 'Open HH', play: (t, v) => playHiHat(t, v, true) },
+  { id: 'rimshot', name: 'Rim',     play: (t, v) => playRimshot(t, v) },
+  { id: 'clap',    name: 'Clap',    play: (t, v) => playClap(t, v) },
+  { id: 'tomlo',   name: 'Lo Tom',  play: (t, v) => playTom(t, v, 90) },
+  { id: 'tomhi',   name: 'Hi Tom',  play: (t, v) => playTom(t, v, 160) },
+  { id: 'cowbell', name: 'Cowbell', play: (t, v) => playCowbell(t, v) },
+  { id: 'shaker',  name: 'Shaker',  play: (t, v) => playShaker(t, v) },
+];
+
+// ═══════════════════════════════════════════
+// TIME SIGNATURES
+// ═══════════════════════════════════════════
+const timeSignatures = {
+  '4/4':  { beats: 4, subdivision: 4, steps: 16, label: '4/4 Common' },
+  '3/4':  { beats: 3, subdivision: 4, steps: 12, label: '3/4 Waltz' },
+  '6/8':  { beats: 2, subdivision: 6, steps: 12, label: '6/8 Compound' },
+  '5/4':  { beats: 5, subdivision: 4, steps: 20, label: '5/4 Irregular' },
+  '7/8':  { beats: 7, subdivision: 2, steps: 14, label: '7/8 Asymmetric' },
+  '9/8':  { beats: 3, subdivision: 6, steps: 18, label: '9/8 Compound' },
+  '12/8': { beats: 4, subdivision: 6, steps: 24, label: '12/8 Shuffle' },
+};
+
+// ═══════════════════════════════════════════
+// PRESETS
+// ═══════════════════════════════════════════
+const presets = {
+  'empty': {
+    name: '\u2014 Empty \u2014', timeSig: '4/4', bpm: 120, swing: 0,
+    desc: 'Blank canvas. Click steps to cycle: off \u2192 ghost \u2192 medium \u2192 accent. Right-click to clear.',
+    pattern: {}
+  },
+  'rock-basic': {
+    name: 'Rock Basic', timeSig: '4/4', bpm: 110, swing: 0,
+    desc: 'Standard rock beat \u2014 the backbone of Western popular music since the 1950s.',
+    pattern: {
+      kick:  [3,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+      snare: [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat: [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+    }
+  },
+  'afrobeat': {
+    name: 'Afrobeat', timeSig: '4/4', bpm: 115, swing: 15,
+    desc: 'Fela Kuti\u2013inspired groove from Lagos, Nigeria. Interlocking patterns create polyrhythmic tension.',
+    pattern: {
+      kick:    [3,0,0,1, 0,0,3,0, 0,0,1,0, 0,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,1, 0,0,0,0, 3,0,0,0],
+      hihat:   [2,0,1,0, 2,0,1,0, 2,0,1,0, 2,0,1,0],
+      shaker:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+      cowbell: [0,0,3,0, 0,3,0,0, 3,0,0,3, 0,0,3,0],
+    }
+  },
+  'reggae-one-drop': {
+    name: 'Reggae One Drop', timeSig: '4/4', bpm: 78, swing: 10,
+    desc: 'The one-drop \u2014 heartbeat of reggae from Kingston, Jamaica. Kick and snare land together on beat 3.',
+    pattern: {
+      kick:    [0,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+      snare:   [0,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+      rimshot: [0,0,0,0, 0,0,2,0, 0,0,0,0, 0,0,2,0],
+      hihat:   [0,2,0,2, 0,2,0,2, 0,2,0,2, 0,2,0,2],
+    }
+  },
+  'bossa-nova': {
+    name: 'Bossa Nova', timeSig: '4/4', bpm: 135, swing: 0,
+    desc: 'From Rio de Janeiro \u2014 the samba-jazz fusion of Jo\u00e3o Gilberto and Tom Jobim.',
+    pattern: {
+      kick:    [3,0,0,1, 0,0,3,0, 0,1,0,0, 3,0,0,0],
+      rimshot: [0,0,2,0, 0,0,0,2, 0,0,2,0, 0,0,0,2],
+      hihat:   [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+      shaker:  [2,0,1,0, 2,0,1,0, 2,0,1,0, 2,0,1,0],
+    }
+  },
+  'samba': {
+    name: 'Samba', timeSig: '4/4', bpm: 100, swing: 0,
+    desc: 'Brazilian samba \u2014 surdo and tamborim patterns from the escolas de samba of Rio\'s Carnival.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,0,0, 0,0,3,0, 0,0,0,0],
+      snare:   [0,0,1,0, 2,0,1,0, 0,0,1,0, 2,0,1,0],
+      hihat:   [2,1,2,1, 2,1,2,1, 2,1,2,1, 2,1,2,1],
+      rimshot: [0,0,0,2, 0,0,2,0, 0,0,0,2, 0,0,2,0],
+      shaker:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    }
+  },
+  'funk': {
+    name: 'Funk', timeSig: '4/4', bpm: 104, swing: 20,
+    desc: 'James Brown / Clyde Stubblefield funk pocket. Ghost notes on the snare create the greasy feel.',
+    pattern: {
+      kick:    [3,0,0,1, 0,0,0,0, 3,0,3,0, 0,0,0,0],
+      snare:   [0,0,0,0, 3,0,1,0, 0,1,0,0, 3,0,0,1],
+      hihat:   [2,1,2,1, 2,1,2,1, 2,1,2,1, 2,1,2,1],
+      open:    [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,2],
+    }
+  },
+  'hiphop': {
+    name: 'Hip-Hop Boom Bap', timeSig: '4/4', bpm: 90, swing: 35,
+    desc: 'East Coast boom bap \u2014 the swing-heavy pocket of 90s Golden Era hip-hop.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,0,2, 3,0,0,3, 0,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat:   [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+      open:    [0,0,0,0, 0,0,0,2, 0,0,0,0, 0,0,0,2],
+    }
+  },
+  'disco': {
+    name: 'Disco', timeSig: '4/4', bpm: 120, swing: 0,
+    desc: 'Four-on-the-floor \u2014 the driving force of 1970s dance floors, from Studio 54 to Paradise Garage.',
+    pattern: {
+      kick:    [3,0,0,0, 3,0,0,0, 3,0,0,0, 3,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat:   [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+      open:    [0,0,0,2, 0,0,0,2, 0,0,0,2, 0,0,0,2],
+    }
+  },
+  'motown': {
+    name: 'Motown', timeSig: '4/4', bpm: 108, swing: 10,
+    desc: 'Detroit soul \u2014 Benny Benjamin\'s tambourine-driven pocket from Hitsville, U.S.A.',
+    pattern: {
+      kick:    [3,0,0,0, 3,0,0,0, 3,0,0,0, 3,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat:   [2,2,2,2, 2,2,2,2, 2,2,2,2, 2,2,2,2],
+      shaker:  [0,1,0,1, 0,1,0,1, 0,1,0,1, 0,1,0,1],
+    }
+  },
+  'cumbia': {
+    name: 'Cumbia', timeSig: '4/4', bpm: 95, swing: 0,
+    desc: 'Colombian cumbia \u2014 indigenous, African, and Spanish fusion from the Caribbean coast.',
+    pattern: {
+      kick:    [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      snare:   [0,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+      hihat:   [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+      shaker:  [2,1,2,1, 2,1,2,1, 2,1,2,1, 2,1,2,1],
+      cowbell: [0,0,2,0, 0,0,2,0, 0,0,2,0, 0,0,2,0],
+    }
+  },
+  'dabke': {
+    name: 'Dabke', timeSig: '4/4', bpm: 145, swing: 0,
+    desc: 'Levantine dabke \u2014 the stomping folk line dance of Lebanon, Syria, Palestine, and Jordan.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,3,0, 0,0,0,0, 0,0,3,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      tomlo:   [0,0,0,2, 0,0,0,0, 0,0,0,2, 0,0,0,0],
+      hihat:   [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+    }
+  },
+  'second-line': {
+    name: 'New Orleans Second Line', timeSig: '4/4', bpm: 108, swing: 30,
+    desc: 'New Orleans second line \u2014 the joyous, syncopated street beat of brass band parades.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,3,0, 0,3,0,0, 0,0,0,0],
+      snare:   [0,0,0,1, 3,0,0,1, 0,0,2,0, 3,0,0,1],
+      hihat:   [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+      cowbell: [0,2,0,0, 0,2,0,0, 0,2,0,0, 0,2,0,0],
+    }
+  },
+  'highlife': {
+    name: 'Ghanaian Highlife', timeSig: '4/4', bpm: 115, swing: 15,
+    desc: 'Ghanaian highlife \u2014 joyful dance music blending West African and Western idioms.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,3,0, 0,0,0,0, 3,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat:   [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+      cowbell: [0,0,3,0, 0,0,0,3, 0,0,3,0, 0,0,0,3],
+      shaker:  [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    }
+  },
+  'waltz': {
+    name: 'Viennese Waltz', timeSig: '3/4', bpm: 180, swing: 0,
+    desc: 'The elegant three-beat pattern of the Viennese ballroom \u2014 timeless since Strauss.',
+    pattern: {
+      kick:  [3,0,0,0, 0,0,0,0, 0,0,0,0],
+      snare: [0,0,0,0, 2,0,0,0, 2,0,0,0],
+      hihat: [2,0,1,0, 2,0,1,0, 2,0,1,0],
+    }
+  },
+  'landler': {
+    name: 'L\u00e4ndler', timeSig: '3/4', bpm: 140, swing: 0,
+    desc: 'An Austrian folk dance in 3/4 \u2014 the rustic ancestor of the waltz.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,0,0, 0,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 2,0,0,1],
+      rimshot: [0,0,1,0, 0,0,1,0, 0,0,1,0],
+      hihat:   [1,0,2,0, 1,0,2,0, 1,0,2,0],
+    }
+  },
+  'west-african-68': {
+    name: 'West African 6/8', timeSig: '6/8', bpm: 110, swing: 0,
+    desc: 'The foundation of West African rhythm \u2014 a 6/8 bell pattern from Ghana, Nigeria, and Guinea.',
+    pattern: {
+      cowbell: [3,0,2,0,2,0, 3,0,0,2,0,2],
+      kick:    [3,0,0,0,0,0, 0,0,3,0,0,0],
+      snare:   [0,0,0,0,0,0, 3,0,0,0,0,0],
+      shaker:  [2,1,1,2,1,1, 2,1,1,2,1,1],
+      tomlo:   [0,0,0,0,2,0, 0,0,0,0,0,2],
+    }
+  },
+  'afro-cuban-68': {
+    name: 'Afro-Cuban 6/8', timeSig: '6/8', bpm: 105, swing: 0,
+    desc: 'Afro-Cuban bemb\u00e9 \u2014 the sacred 6/8 feel of Santer\u00eda ceremonies and rumba.',
+    pattern: {
+      cowbell: [3,0,2,0,2,3, 0,2,0,2,0,0],
+      kick:    [3,0,0,0,0,0, 3,0,0,0,0,0],
+      snare:   [0,0,0,3,0,0, 0,0,0,3,0,0],
+      hihat:   [2,0,1,0,1,0, 2,0,1,0,1,0],
+      shaker:  [1,1,1,1,1,1, 1,1,1,1,1,1],
+    }
+  },
+  'shuffle-blues': {
+    name: 'Blues Shuffle', timeSig: '12/8', bpm: 80, swing: 0,
+    desc: 'The 12/8 triplet shuffle \u2014 bedrock of Delta blues, Chicago electric, and early rock \'n\' roll.',
+    pattern: {
+      kick:  [3,0,0,0,0,0, 3,0,0,0,0,0, 3,0,0,0,0,0, 3,0,0,0,0,0],
+      snare: [0,0,0,0,0,0, 3,0,0,0,0,0, 0,0,0,0,0,0, 3,0,0,0,0,0],
+      hihat: [2,0,1,2,0,1, 2,0,1,2,0,1, 2,0,1,2,0,1, 2,0,1,2,0,1],
+    }
+  },
+  'take-five': {
+    name: 'Take Five', timeSig: '5/4', bpm: 172, swing: 0,
+    desc: 'Inspired by Dave Brubeck\'s iconic 1959 composition \u2014 jazz in 5/4 time, grouped 3+2.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+      snare:   [0,0,0,0, 0,0,3,0, 0,0,0,0, 0,0,0,0, 0,0,3,0],
+      hihat:   [2,0,1,0, 2,0,1,0, 2,0,1,0, 2,0,1,0, 2,0,1,0],
+      rimshot: [0,0,0,0, 0,0,0,0, 2,0,0,0, 0,0,0,0, 0,0,0,0],
+    }
+  },
+  'persian-5': {
+    name: 'Persian 5/4', timeSig: '5/4', bpm: 130, swing: 0,
+    desc: 'Evoking Persian classical music\'s dastg\u0101h system \u2014 tombak drumming in 5/4.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0, 0,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 0,0,3,0, 0,0,0,0],
+      rimshot: [0,0,2,0, 0,0,1,0, 0,0,2,0, 0,0,0,0, 2,0,1,0],
+      shaker:  [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    }
+  },
+  'balkan-78': {
+    name: 'Balkan 7/8', timeSig: '7/8', bpm: 160, swing: 0,
+    desc: 'Bulgarian rachenitsa \u2014 the irregular 7/8 dance rhythm, grouped 2+2+3.',
+    pattern: {
+      kick:    [3,0, 3,0, 0,0,0, 3,0, 3,0, 0,0,0],
+      snare:   [0,0, 0,0, 3,0,0, 0,0, 0,0, 3,0,0],
+      hihat:   [2,1, 2,1, 2,1,1, 2,1, 2,1, 2,1,1],
+      rimshot: [0,0, 0,0, 0,0,2, 0,0, 0,0, 0,0,2],
+    }
+  },
+  'turkish-78': {
+    name: 'Turkish 7/8', timeSig: '7/8', bpm: 150, swing: 0,
+    desc: 'Turkish aksak rhythm \u2014 the lopsided groove of Anatolian folk music, grouped 3+2+2.',
+    pattern: {
+      kick:    [3,0,0, 0,0, 0,0, 3,0,0, 0,0, 0,0],
+      snare:   [0,0,0, 3,0, 3,0, 0,0,0, 3,0, 3,0],
+      hihat:   [2,0,1, 2,1, 2,1, 2,0,1, 2,1, 2,1],
+      shaker:  [1,1,1, 1,1, 1,1, 1,1,1, 1,1, 1,1],
+    }
+  },
+  'turkish-98': {
+    name: 'Turkish 9/8 Kar\u015f\u0131lama', timeSig: '9/8', bpm: 140, swing: 0,
+    desc: 'Kar\u015f\u0131lama \u2014 a Turkish dance in 9/8 grouped 2+2+2+3, heard at celebrations.',
+    pattern: {
+      kick:    [3,0,0, 3,0,0, 3,0,0, 0,0,0, 0,0,0, 0,0,0],
+      snare:   [0,0,0, 0,0,0, 0,0,0, 3,0,0, 0,0,3, 0,0,0],
+      hihat:   [2,0,1, 2,0,1, 2,0,1, 2,0,1, 2,0,1, 2,0,1],
+      cowbell: [2,0,0, 2,0,0, 2,0,0, 0,0,2, 0,0,0, 2,0,0],
+    }
+  },
+  'country': {
+    name: 'Country', timeSig: '4/4', bpm: 120, swing: 0,
+    desc: 'Classic country two-step \u2014 kick on 1 and 3, snare on 2 and 4, driving hi-hat eighths. Nashville, Tennessee.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat:   [3,0,2,0, 3,0,2,0, 3,0,2,0, 3,0,2,0],
+      rimshot: [0,0,0,1, 0,0,0,1, 0,0,0,1, 0,0,0,1],
+    }
+  },
+  'country-train': {
+    name: 'Country Train Beat', timeSig: '4/4', bpm: 130, swing: 0,
+    desc: 'The train beat \u2014 a driving sixteenth-note pattern that mimics the sound of a freight train rolling down the tracks. A staple of uptempo country.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,3,0, 3,0,0,0, 0,0,3,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat:   [2,1,2,1, 2,1,2,1, 2,1,2,1, 2,1,2,1],
+    }
+  },
+  'country-shuffle': {
+    name: 'Country Shuffle', timeSig: '12/8', bpm: 110, swing: 0,
+    desc: 'A triplet-feel shuffle heard in honky-tonk and Western swing. The groove that makes a barstool sway.',
+    pattern: {
+      kick:    [3,0,0, 0,0,0, 3,0,0, 0,0,0, 3,0,0, 0,0,0, 3,0,0, 0,0,0],
+      snare:   [0,0,0, 3,0,0, 0,0,0, 3,0,0, 0,0,0, 3,0,0, 0,0,0, 3,0,0],
+      hihat:   [2,0,2, 2,0,2, 2,0,2, 2,0,2, 2,0,2, 2,0,2, 2,0,2, 2,0,2],
+    }
+  },
+  'bluegrass': {
+    name: 'Bluegrass', timeSig: '4/4', bpm: 140, swing: 0,
+    desc: 'Boom-chuck \u2014 the rhythmic engine of bluegrass. Bass on the downbeat, snare on the upbeat. Fast, dry, and forward-leaning. Appalachia.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,0,0, 3,0,0,0, 0,0,0,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      hihat:   [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+      shaker:  [2,0,2,0, 2,0,2,0, 2,0,2,0, 2,0,2,0],
+    }
+  },
+  'bluegrass-roll': {
+    name: 'Bluegrass Roll', timeSig: '4/4', bpm: 155, swing: 0,
+    desc: 'A driving bluegrass feel with sixteenth-note momentum \u2014 the kind of groove that sits behind a banjo roll or flatpick run.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0,1,0, 3,0,0,0, 0,0,1,0],
+      snare:   [0,0,0,0, 3,0,0,0, 0,0,0,0, 3,0,0,0],
+      shaker:  [2,1,2,1, 2,1,2,1, 2,1,2,1, 2,1,2,1],
+      rimshot: [0,0,0,0, 0,0,0,2, 0,0,0,0, 0,0,0,2],
+    }
+  },
+  'bluegrass-waltz': {
+    name: 'Bluegrass Waltz', timeSig: '3/4', bpm: 160, swing: 0,
+    desc: 'Three-quarter time bluegrass \u2014 bass on 1, backbeats on 2 and 3. The feel behind every mountain waltz and gospel number.',
+    pattern: {
+      kick:    [3,0,0,0, 0,0, 0,0,0,0, 0,0],
+      snare:   [0,0,0,0, 3,0, 0,0,0,0, 3,0],
+      shaker:  [2,0,2,0, 2,0, 2,0,2,0, 2,0],
+    }
+  },
+};
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentTimeSig = '4/4';
+let totalSteps = 16;
+let bpm = 120;
+let swing = 0;
+let grid = {};
+let isPlaying = false;
+let currentStep = -1;     // the step last scheduled (ahead of the audio)
+let visualStep = -1;      // the step being heard now
+let nextStepTime = 0;
+let timerID = null;
+let currentPreset = 'funk';
+let version = 0;          // bumps on every change to the pattern, so the VR view can follow
+const lookahead = 25;
+const scheduleAhead = 0.1;
+const VEL = [0, 0.25, 0.55, 0.9];
+const scheduled = [];     // recent { step, time } pairs, to place live hits on the nearest step
+const liveSkip = {};      // inst -> { step, until }: a live hit already sounded this step
+const $ = id => document.getElementById(id);
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  const tsSelect = $('timeSigSelect');
+  for (const [key, val] of Object.entries(timeSignatures)) {
+    const opt = document.createElement('option');
+    opt.value = key; opt.textContent = val.label;
+    tsSelect.appendChild(opt);
+  }
+  tsSelect.addEventListener('change', e => setTimeSig(e.target.value));
+
+  const pSelect = $('presetSelect');
+  const groups = {};
+  for (const [key, preset] of Object.entries(presets)) {
+    const opt = document.createElement('option');
+    opt.value = key; opt.textContent = preset.name;
+    if (key === 'empty') { pSelect.appendChild(opt); continue; }
+    if (!groups[preset.timeSig]) {
+      const og = document.createElement('optgroup');
+      og.label = preset.timeSig;
+      pSelect.appendChild(og);
+      groups[preset.timeSig] = og;
+    }
+    groups[preset.timeSig].appendChild(opt);
+  }
+  pSelect.addEventListener('change', e => loadPreset(e.target.value));
+
+  $('bpmSlider').addEventListener('input', e => setBpm(+e.target.value));
+  $('swingSlider').addEventListener('input', e => setSwing(+e.target.value));
+  $('playBtn').addEventListener('click', togglePlay);
+  $('clearBtn').addEventListener('click', clearGrid);
+  $('infoBtn').addEventListener('click', () => $('about').showModal());
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !['SELECT', 'INPUT', 'BUTTON'].includes(e.target.tagName) && !document.querySelector('dialog[open]')) {
+      e.preventDefault(); togglePlay();
+    }
+  });
+
+  showPlayState();
+  loadPreset('funk');
+}
+
+function setRangeFill(el) { el.style.setProperty('--pct', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); }
+
+function setBpm(v) {
+  bpm = Math.max(40, Math.min(240, Math.round(v)));
+  $('bpmSlider').value = bpm; $('bpmDisplay').textContent = bpm;
+  setRangeFill($('bpmSlider'));
+}
+function setSwing(v) {
+  swing = Math.max(0, Math.min(75, Math.round(v)));
+  $('swingSlider').value = swing; $('swingDisplay').textContent = swing + '%';
+  setRangeFill($('swingSlider'));
+}
+
+function setTimeSig(sig) {
+  const wasPlaying = isPlaying;
+  if (wasPlaying) stopPlay();
+  currentTimeSig = sig;
+  totalSteps = timeSignatures[sig].steps;
+  $('timeSigSelect').value = sig;
+  for (const inst of instruments) {
+    const old = grid[inst.id] || [];
+    grid[inst.id] = new Array(totalSteps).fill(0);
+    for (let i = 0; i < Math.min(old.length, totalSteps); i++) grid[inst.id][i] = old[i];
+  }
+  currentStep = -1; version++; buildGrid();
+  if (wasPlaying) startPlay();
+}
+
+function loadPreset(key) {
+  const preset = presets[key];
+  if (!preset) return;
+  currentPreset = key;
+  $('presetSelect').value = key;
+  setBpm(preset.bpm);
+  setSwing(preset.swing);
+  currentTimeSig = preset.timeSig;
+  totalSteps = timeSignatures[currentTimeSig].steps;
+  $('timeSigSelect').value = currentTimeSig;
+  grid = {};
+  for (const inst of instruments) {
+    grid[inst.id] = new Array(totalSteps).fill(0);
+    const pat = preset.pattern[inst.id];
+    if (pat) for (let i = 0; i < Math.min(pat.length, totalSteps); i++) grid[inst.id][i] = pat[i];
+  }
+  if (currentStep >= totalSteps) currentStep = -1;
+  version++; buildGrid();
+}
+
+// ═══════════════════════════════════════════
+// GRID
+// ═══════════════════════════════════════════
+let focusAt = { r: 0, s: 0 };
+const LEVEL_NAMES = ['off', 'soft', 'medium', 'accent'];
+
+function buildGrid() {
+  const container = $('sequencer');
+  container.innerHTML = '';
+  const stepsPerBeat = timeSignatures[currentTimeSig].subdivision;
+  const cols = totalSteps;
+  focusAt = { r: Math.min(focusAt.r, instruments.length - 1), s: Math.min(focusAt.s, cols - 1) };
+  container.style.gridTemplateColumns = 'clamp(4.2em, 9vmin, 6em) repeat(' + cols + ', 1fr)';
+
+  container.appendChild(Object.assign(document.createElement('div'), { className: 'row-label' }));
+  for (let s = 0; s < cols; s++) {
+    const num = document.createElement('div');
+    num.className = 'step-number' + (s % stepsPerBeat === 0 ? ' downbeat-num' : '');
+    num.id = 'stepnum-' + s;
+    num.textContent = s + 1;
+    container.appendChild(num);
+  }
+
+  instruments.forEach((inst, r) => {
+    const label = document.createElement('div');
+    label.className = 'row-label';
+    label.style.color = tone(ROW_COLORS[inst.id], 4.5);
+    label.textContent = inst.name;
+    container.appendChild(label);
+
+    for (let s = 0; s < cols; s++) {
+      const step = document.createElement('button');
+      step.type = 'button';
+      step.className = 'step' + (s % stepsPerBeat === 0 ? ' downbeat' : '');
+      step.style.setProperty('--edge', tone(ROW_COLORS[inst.id], 3));
+      step.id = 'step-' + inst.id + '-' + s;
+      step.tabIndex = (r === focusAt.r && s === focusAt.s) ? 0 : -1;
+      step.innerHTML = '<span class="fill"></span>';
+      const vel = grid[inst.id][s];
+      if (vel > 0) step.classList.add('vel-' + vel);
+      step.setAttribute('aria-label', stepLabel(inst, s));
+      step.addEventListener('click', () => cycleStep(inst.id, s));
+      step.addEventListener('focus', () => { focusAt = { r, s }; });
+      step.addEventListener('keydown', e => stepKeys(e, r, s));
+      step.addEventListener('contextmenu', e => { e.preventDefault(); setStep(inst.id, s, 0); });
+      container.appendChild(step);
+    }
+  });
+}
+
+function stepLabel(inst, s) {
+  return inst.name + ', step ' + (s + 1) + ' of ' + totalSteps + ': ' + LEVEL_NAMES[grid[inst.id][s]];
+}
+// One step at a time is in the Tab order; the arrow keys move around the grid.
+function stepKeys(e, r, s) {
+  const moves = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+  let to = null;
+  if (moves[e.key]) to = { r: r + moves[e.key][0], s: s + moves[e.key][1] };
+  if (e.key === 'Home') to = { r, s: 0 };
+  if (e.key === 'End') to = { r, s: totalSteps - 1 };
+  if (to) {
+    e.preventDefault();
+    to.r = Math.max(0, Math.min(instruments.length - 1, to.r));
+    to.s = Math.max(0, Math.min(totalSteps - 1, to.s));
+    const from = $('step-' + instruments[r].id + '-' + s);
+    const el = $('step-' + instruments[to.r].id + '-' + to.s);
+    if (from) from.tabIndex = -1;
+    if (el) { el.tabIndex = 0; el.focus(); }
+    return;
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); setStep(instruments[r].id, s, 0); }
+}
+
+function setStep(instId, s, v) {
+  if (!grid[instId] || s >= totalSteps) return;
+  grid[instId][s] = v;
+  version++;
+  updateStepVisual(instId, s);
+}
+
+// Click: off → soft → medium → accent → off, sounding the drum so you hear what you set.
+function cycleStep(instId, s) {
+  const v = (grid[instId][s] + 1) % 4;
+  setStep(instId, s, v);
+  if (v > 0) instruments.find(i => i.id === instId).play(ensureAudio().currentTime, VEL[v]);
+  return v;
+}
+
+function updateStepVisual(instId, s) {
+  const el = $('step-' + instId + '-' + s);
+  if (!el) return;
+  el.classList.remove('vel-1', 'vel-2', 'vel-3');
+  const vel = grid[instId][s];
+  if (vel > 0) el.classList.add('vel-' + vel);
+  el.setAttribute('aria-label', stepLabel(instruments.find(i => i.id === instId), s));
+}
+
+// ═══════════════════════════════════════════
+// PLAYBACK
+// ═══════════════════════════════════════════
+function togglePlay() { if (isPlaying) stopPlay(); else startPlay(); }
+
+const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7,4 20,12 7,20" fill="currentColor"/></svg>Play';
+const STOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>Stop';
+function showPlayState() {
+  const btn = $('playBtn');
+  btn.innerHTML = isPlaying ? STOP_ICON : PLAY_ICON;
+  btn.setAttribute('aria-pressed', isPlaying);
+}
+
+function startPlay() {
+  ensureAudio(); isPlaying = true; currentStep = -1;
+  nextStepTime = audioCtx.currentTime + 0.05;
+  scheduler();
+  showPlayState();
+}
+
+function stopPlay() {
+  isPlaying = false; clearTimeout(timerID);
+  document.querySelectorAll('.step.playing').forEach(el => el.classList.remove('playing'));
+  document.querySelectorAll('.step-number.active-col').forEach(el => el.classList.remove('active-col'));
+  currentStep = -1; visualStep = -1;
+  showPlayState();
+}
+
+function scheduler() {
+  while (nextStepTime < audioCtx.currentTime + scheduleAhead) {
+    currentStep = (currentStep + 1) % totalSteps;
+    scheduleStep(currentStep, nextStepTime);
+    advanceTime();
+  }
+  timerID = setTimeout(scheduler, lookahead);
+}
+
+function stepDuration() {
+  const ts = timeSignatures[currentTimeSig];
+  return (60.0 / bpm) / (ts.steps / ts.beats);
+}
+function advanceTime() {
+  const d = stepDuration();
+  if (swing > 0 && currentStep % 2 === 1) nextStepTime += d + (swing / 100) * d * 0.7;
+  else if (swing > 0 && currentStep % 2 === 0 && currentStep > 0) nextStepTime += d - (swing / 100) * d * 0.7;
+  else nextStepTime += d;
+}
+
+function scheduleStep(step, time) {
+  scheduled.push({ step, time });
+  if (scheduled.length > 48) scheduled.shift();
+  for (const inst of instruments) {
+    const skip = liveSkip[inst.id];
+    if (skip && skip.step === step && time <= skip.until) { delete liveSkip[inst.id]; continue; }
+    if (skip && time > skip.until) delete liveSkip[inst.id];
+    const v = grid[inst.id][step];
+    if (v > 0) inst.play(time, VEL[v]);
+  }
+  const delay = Math.max(0, (time - audioCtx.currentTime) * 1000);
+  setTimeout(() => {
+    if (!isPlaying) return;
+    visualStep = step;
+    document.querySelectorAll('.step.playing').forEach(el => el.classList.remove('playing'));
+    document.querySelectorAll('.step-number.active-col').forEach(el => el.classList.remove('active-col'));
+    for (const inst of instruments) {
+      const el = $('step-' + inst.id + '-' + step);
+      if (el) el.classList.add('playing');
+    }
+    const numEl = $('stepnum-' + step);
+    if (numEl) numEl.classList.add('active-col');
+  }, delay);
+}
+
+// A drum struck live (in VR). With record on while playing, it lands on the nearest step.
+function liveHit(instId, vel01, record) {
+  const ctx = ensureAudio(), now = ctx.currentTime;
+  instruments.find(i => i.id === instId).play(now, vel01);
+  if (!record || !isPlaying) return;
+  const candidates = scheduled.concat({ step: (currentStep + 1) % totalSteps, time: nextStepTime, upcoming: true });
+  let best = null;
+  for (const c of candidates) if (!best || Math.abs(c.time - now) < Math.abs(best.time - now)) best = c;
+  if (!best || Math.abs(best.time - now) > stepDuration()) return;
+  const level = vel01 < 0.4 ? 1 : vel01 < 0.75 ? 2 : 3;
+  setStep(instId, best.step, Math.max(grid[instId][best.step], level));
+  // Early hit on a step not yet scheduled: it has sounded already, so don't play it again this time round.
+  if (best.upcoming) liveSkip[instId] = { step: best.step, until: best.time + 0.001 };
+}
+
+function clearGrid() {
+  const wasPlaying = isPlaying;
+  if (wasPlaying) stopPlay();
+  for (const inst of instruments) grid[inst.id] = new Array(totalSteps).fill(0);
+  currentPreset = 'empty';
+  $('presetSelect').value = 'empty';
+  version++; buildGrid();
+  if (wasPlaying) startPlay();
+}
+
+// What the VR view reads and calls.
+const Seq = {
+  instruments, presets, timeSignatures, ROW_COLORS, VEL, tone,
+  get grid() { return grid; }, get steps() { return totalSteps; }, get timeSig() { return currentTimeSig; },
+  get bpm() { return bpm; }, get swing() { return swing; }, get playing() { return isPlaying; },
+  get step() { return visualStep; }, get preset() { return currentPreset; }, get version() { return version; },
+  subdivision: () => timeSignatures[currentTimeSig].subdivision,
+  presetOrder: () => [...$('presetSelect').options].map(o => o.value),
+  setStep, cycleStep, togglePlay, clearGrid, loadPreset, setTimeSig, setBpm, setSwing, liveHit, ensureAudio,
+};
+
+// ═══════════════════════════════════════════
+// WEB APP OR VR, DEPENDING ON THE DEVICE
+// ═══════════════════════════════════════════
+// A headset's own browser opens on a start screen offering VR first; a PC with a headset connected
+// shows a "Headset ready" banner; everything else is the flat app, with VR setup help on the VR button.
+const IN_HEADSET = /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
+let xrReady = false, inVR = false, startOffered = false, promptDismissed = false, vrModule = null;
+const loadVR = () => (vrModule ??= import('./vr.js'));
+
+async function checkHeadset() {
+  const status = $('xrHelpStatus');
+  if (!window.isSecureContext) {
+    xrReady = false;
+    status.textContent = 'This page is on a plain http address, so the browser blocks VR. Open it from https or localhost.';
+  } else if (!navigator.xr) {
+    xrReady = false;
+    status.textContent = 'This browser has no WebXR support. Use the Meta Quest Browser, or Chrome or Edge on a PC.';
+  } else {
+    try { xrReady = await navigator.xr.isSessionSupported('immersive-vr'); } catch { xrReady = false; }
+    status.textContent = xrReady ? 'A headset is ready.' : 'No headset found. Check the steps below, then reload this page.';
+  }
+  if (xrReady) loadVR();                             // fetch the 3D scene early so Enter VR starts at once
+  const vrBtn = $('vr');
+  vrBtn.textContent = inVR ? 'Exit VR' : xrReady ? 'Enter VR' : 'VR setup';
+  vrBtn.classList.toggle('unavailable', !xrReady);
+  if (xrReady && IN_HEADSET && !startOffered && !inVR) { startOffered = true; $('xrStart').hidden = false; }
+  $('xrPrompt').hidden = !xrReady || IN_HEADSET || promptDismissed || inVR;
+}
+
+async function enterVR() {
+  ensureAudio();                                     // unlock sound from this click
+  try {
+    const mod = await loadVR();
+    await mod.enter(Seq, { onEnd: () => { inVR = false; $('xrLive').hidden = true; checkHeadset(); } });
+    inVR = true;
+    $('xrStart').hidden = true; $('xrPrompt').hidden = true; $('xrLive').hidden = false;
+    checkHeadset();
+  } catch (err) {
+    $('xrHelpStatus').textContent = `Couldn't start VR: ${err.message}`;
+    $('xrHelp').showModal();
+  }
+}
+
+$('vr').addEventListener('click', () => {
+  if (inVR) return vrModule.then(m => m.exit());
+  if (xrReady) return enterVR();
+  $('xrHelp').showModal();
+});
+$('xrPromptEnter').addEventListener('click', enterVR);
+$('xrStartEnter').addEventListener('click', enterVR);
+$('xrStartFlat').addEventListener('click', () => { $('xrStart').hidden = true; });
+$('xrPromptClose').addEventListener('click', () => { promptDismissed = true; $('xrPrompt').hidden = true; });
+$('xrExit').addEventListener('click', () => vrModule?.then(m => m.exit()));
+
+document.addEventListener('DOMContentLoaded', () => {
+  init();
+  navigator.xr?.addEventListener('devicechange', checkHeadset);
+  checkHeadset();
+  // ?view=vr shows the VR scene in the page, with the mouse as the controller (for checking without a headset).
+  if (new URLSearchParams(location.search).get('view') === 'vr') loadVR().then(m => m.preview(Seq));
+});
+</script>
+</body>
+</html>

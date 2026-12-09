@@ -1,0 +1,82 @@
+{
+  "model": "grandcanyon.glb",
+  "units": "1 unit = 10 m (no vertical exaggeration)",
+  "axes": "+X = east, -Z = true north, +Y = up. Origin 36.125 N, 112.095 W (just west of Phantom Ranch)",
+  "extent": "24 x 24 km: South Rim at Grand Canyon Village / Mather Point to the North Rim at Bright Angel Point",
+  "sharedNode": "Shared",
+  "eras": [
+    { "node": "Era_6Ma", "label": "6 million years ago", "title": "The river cuts through",
+      "changes": [
+        "Around 5–6 million years ago the Colorado River joined up across the Grand Canyon region and began draining to the newly opening Gulf of California",
+        "The river runs about 960 m higher than today, in a gorge about 500 m deep and roughly a third of today's width",
+        "Only the top layers are exposed: Kaibab, Toroweap, the white Coconino Sandstone, Hermit and upper Supai"
+      ] },
+    { "node": "Era_5Ma", "label": "5 million years ago", "title": "Cutting through the red Supai",
+      "changes": [
+        "River about 800 m above today's level",
+        "The gorge deepens through the red Supai Group and side canyons begin to grow back into both rims",
+        "The North Rim stands higher than the South because the rock layers rise toward the Kaibab Plateau"
+      ] },
+    { "node": "Era_4Ma", "label": "4 million years ago", "title": "Through the Redwall",
+      "changes": [
+        "River about 640 m above today's level",
+        "The river has cut through the 150 m Redwall Limestone, which still forms the most prominent cliff in the canyon",
+        "Bright Angel Canyon, following the Bright Angel Fault, reaches north toward the North Rim"
+      ] },
+    { "node": "Era_3Ma", "label": "3 million years ago", "title": "Cambrian shales and the Tonto Platform",
+      "changes": [
+        "River about 480 m above today's level",
+        "Soft Bright Angel Shale erodes back quickly, opening the broad bench that becomes the Tonto Platform",
+        "Buttes and temples are left standing between the side canyons"
+      ] },
+    { "node": "Era_2Ma", "label": "2 million years ago", "title": "Into the oldest rock",
+      "changes": [
+        "River about 320 m above today's level; the ice ages began 2.6 million years ago",
+        "The river cuts through the Tapeats Sandstone and past the Great Unconformity, a gap of over a billion years",
+        "It begins cutting the Inner Gorge into the 1.7-billion-year-old Vishnu Schist"
+      ] },
+    { "node": "Era_1Ma", "label": "1 million years ago", "title": "The Inner Gorge deepens",
+      "changes": [
+        "River about 160 m above today's level",
+        "The dark, steep-walled Inner Gorge deepens; downstream, lava flows from the Uinkaret volcanic field dam the river many times within the last million years (outside this model)",
+        "The cliffs keep retreating, widening the canyon from rim to rim"
+      ] },
+    { "node": "Era_0_5Ma", "label": "500,000 years ago", "title": "Nearly today's canyon",
+      "changes": [
+        "River about 80 m above today's level",
+        "Measured rate for eastern Grand Canyon: about 160 m per million years (river terraces dated by U-series, Ar–Ar and cosmogenic burial)",
+        "Rim-to-rim width and the side canyons are close to today's"
+      ] },
+    { "node": "Era_Today", "label": "Today", "title": "The canyon today",
+      "changes": [
+        "About 1,370 m deep from the South Rim at Grand Canyon Village down to the river, and about 1,750 m from the North Rim at Bright Angel Point",
+        "Since Glen Canyon Dam (1963) holds back the river's silt, the river runs clear and green instead of red-brown",
+        "Down-cutting continues at roughly 0.16 mm per year, about the thickness of a sheet of paper"
+      ] }
+  ],
+  "strata": [
+    { "name": "Kaibab Formation", "material": "Kaibab", "age": "~270 Ma", "kind": "limestone, chert" },
+    { "name": "Toroweap Formation", "material": "Toroweap", "age": "~273 Ma", "kind": "limestone, sandstone" },
+    { "name": "Coconino Sandstone", "material": "Coconino", "age": "~275 Ma", "kind": "wind-blown dune sand" },
+    { "name": "Hermit Formation", "material": "Hermit", "age": "~280 Ma", "kind": "red siltstone" },
+    { "name": "Supai Group (3 bands)", "material": "SupaiMiddle", "age": "~285–315 Ma", "kind": "red sandstone, siltstone" },
+    { "name": "Redwall Limestone", "material": "Redwall", "age": "~340 Ma", "kind": "grey limestone stained red" },
+    { "name": "Muav Limestone", "material": "Muav", "age": "~505 Ma", "kind": "limestone" },
+    { "name": "Bright Angel Shale", "material": "BrightAngel", "age": "~507 Ma", "kind": "green shale" },
+    { "name": "Tapeats Sandstone", "material": "Tapeats", "age": "~508–525 Ma", "kind": "sandstone" },
+    { "name": "Vishnu Schist / Zoroaster Granite", "material": "Vishnu", "age": "~1,700–1,750 Ma", "kind": "metamorphic basement" }
+  ],
+  "notes": [
+    "Today's surface is real elevation data (USGS 3DEP via AWS Terrain Tiles, about 10 m source, resampled to a 75 m grid).",
+    "Past surfaces are a reconstruction, not a measurement. The river bed is raised at a steady 160 m per million years (Crow et al. 2014, eastern Grand Canyon), and today's canyon is narrowed toward the river in step with its depth. The plateau over the canyon is a smooth surface fitted to the rims.",
+    "When the canyon formed is still debated. The model follows the widely held 'young canyon' view: the Colorado River integrated through the canyon 5–6 Ma (Karlstrom et al. 2014). Those authors also argue the eastern Grand Canyon segment reused a paleocanyon cut 25–15 Ma, and others argue for a much older canyon (Wernicke 2011; Flowers & Farley 2012). Both would make the 6 Ma gorge deeper than shown.",
+    "The rock layers are horizontal bands below a surface fitted to the Kaibab rims, using approximate thicknesses along the Bright Angel Trail. Local faults, the tilted Grand Canyon Supergroup and the thin Temple Butte Formation are left out.",
+    "The river's course is today's course in every era. Vegetation (ponderosa forest on the North Rim, pinyon-juniper on the South Rim, blackbrush on the Tonto Platform) shows today's pattern; ice-age plant zones sat lower."
+  ],
+  "sources": [
+    "Karlstrom et al. 2014, Formation of the Grand Canyon 5 to 6 million years ago through integration of older palaeocanyons, Nature Geoscience 7: 239–244",
+    "Crow et al. 2014, Steady incision of Grand Canyon at the million year timeframe, Geomorphology (USGS pubs 70155928)",
+    "NPS Grand Canyon: Geologic Formations, and Numeric Ages of Grand Canyon Rocks",
+    "AWS Open Data Terrain Tiles (Mapzen/Tilezen), USGS 3DEP"
+  ]
+}
